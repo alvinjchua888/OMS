@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Low Stock Report{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2><i class="bi bi-exclamation-triangle text-warning"></i> Low Stock Report</h2>
+            <p class="text-muted">Products requiring immediate attention</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group">
+                <a href="{{ url_for('inventory') }}" class="btn btn-outline-primary">
+                    <i class="bi bi-arrow-left"></i> Back to Inventory
+                </a>
+                <button onclick="window.print()" class="btn btn-outline-secondary">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Summary -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card border-danger">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-x-circle text-danger fs-1 me-3"></i>
+                        <div>
+                            <h5 class="card-title text-danger">Out of Stock</h5>
+                            <h2>{{ out_of_stock_products|length }}</h2>
+                            <p class="text-muted mb-0">Products with zero available stock</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-warning">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-exclamation-triangle text-warning fs-1 me-3"></i>
+                        <div>
+                            <h5 class="card-title text-warning">Low Stock</h5>
+                            <h2>{{ low_stock_products|length }}</h2>
+                            <p class="text-muted mb-0">Products below minimum level</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Out of Stock Products -->
+    {% if out_of_stock_products %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-x-circle"></i> Out of Stock Items - Immediate Action Required
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product Code</th>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th class="text-end">Current Stock</th>
+                                    <th class="text-end">Reserved</th>
+                                    <th class="text-end">Available</th>
+                                    <th class="text-end">Min Level</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in out_of_stock_products %}
+                                <tr class="table-danger">
+                                    <td><strong>{{ product.code }}</strong></td>
+                                    <td>{{ product.name }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ product.category or 'General' }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong class="text-danger">{{ product.stock_quantity }}</strong>
+                                    </td>
+                                    <td class="text-end">{{ product.reserved_quantity }}</td>
+                                    <td class="text-end">
+                                        <strong class="text-danger">{{ product.available_quantity() }}</strong>
+                                    </td>
+                                    <td class="text-end">{{ product.min_stock_level or '-' }}</td>
+                                    <td class="text-end">${{ "%.2f"|format(product.price) }}</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-danger btn-sm"
+                                                    onclick="quickAdjust('{{ product.code }}', '{{ product.name }}', 'restock')">
+                                                <i class="bi bi-plus-circle"></i> Restock
+                                            </button>
+                                            <a href="{{ url_for('products') }}" class="btn btn-outline-secondary btn-sm">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Low Stock Products -->
+    {% if low_stock_products %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-exclamation-triangle"></i> Low Stock Items - Reorder Soon
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Product Code</th>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th class="text-end">Current Stock</th>
+                                    <th class="text-end">Reserved</th>
+                                    <th class="text-end">Available</th>
+                                    <th class="text-end">Min Level</th>
+                                    <th class="text-end">Max Level</th>
+                                    <th class="text-end">Suggested Reorder</th>
+                                    <th class="text-end">Unit Price</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for product in low_stock_products %}
+                                <tr class="table-warning">
+                                    <td><strong>{{ product.code }}</strong></td>
+                                    <td>{{ product.name }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ product.category or 'General' }}</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <strong class="text-warning">{{ product.stock_quantity }}</strong>
+                                    </td>
+                                    <td class="text-end">{{ product.reserved_quantity }}</td>
+                                    <td class="text-end">{{ product.available_quantity() }}</td>
+                                    <td class="text-end">{{ product.min_stock_level }}</td>
+                                    <td class="text-end">{{ product.max_stock_level or '-' }}</td>
+                                    <td class="text-end">
+                                        <strong>
+                                            {% if product.max_stock_level > 0 %}
+                                                {{ product.max_stock_level - product.stock_quantity }}
+                                            {% else %}
+                                                {{ (product.min_stock_level * 2) - product.stock_quantity }}
+                                            {% endif %}
+                                        </strong>
+                                    </td>
+                                    <td class="text-end">${{ "%.2f"|format(product.price) }}</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-warning btn-sm"
+                                                    onclick="quickAdjust('{{ product.code }}', '{{ product.name }}', 'reorder')">
+                                                <i class="bi bi-plus-circle"></i> Reorder
+                                            </button>
+                                            <a href="{{ url_for('products') }}" class="btn btn-outline-secondary btn-sm">
+                                                <i class="bi bi-pencil"></i> Edit
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- No Issues Message -->
+    {% if not low_stock_products and not out_of_stock_products %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card border-success">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-check-circle text-success fs-1"></i>
+                    <h4 class="text-success mt-3">All Stock Levels Look Good!</h4>
+                    <p class="text-muted">No products are currently below their minimum stock levels.</p>
+                    <a href="{{ url_for('inventory') }}" class="btn btn-success">
+                        <i class="bi bi-boxes"></i> View Full Inventory
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Report Footer -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <small class="text-muted">
+                                Report generated on {{ moment().format('YYYY-MM-DD HH:mm:ss') }}
+                            </small>
+                        </div>
+                        <div>
+                            <a href="{{ url_for('inventory') }}" class="btn btn-primary">
+                                <i class="bi bi-boxes"></i> Go to Inventory Management
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Adjust Modal -->
+<div class="modal fade" id="quickAdjustModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('adjust_inventory') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-plus-circle"></i> <span id="quickAdjustTitle">Quick Restock</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="quickProductCode" name="product_code">
+                    <input type="hidden" name="adjustment_type" value="IN">
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i>
+                        Restocking product: <strong id="quickProductName"></strong>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quickQuantity" class="form-label">Quantity to Add *</label>
+                        <input type="number" class="form-control" id="quickQuantity" name="quantity" min="1" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quickReference" class="form-label">Reference</label>
+                        <input type="text" class="form-control" id="quickReference" name="reference" 
+                               placeholder="e.g., PO-12345, Emergency restock">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="quickNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="quickNotes" name="notes" rows="2" 
+                                  placeholder="Optional restock notes"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check"></i> Add Stock
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function quickAdjust(productCode, productName, type) {
+    document.getElementById('quickProductCode').value = productCode;
+    document.getElementById('quickProductName').textContent = productName;
+    
+    if (type === 'restock') {
+        document.getElementById('quickAdjustTitle').textContent = 'Emergency Restock';
+        document.getElementById('quickReference').value = 'EMERGENCY_RESTOCK';
+        document.getElementById('quickNotes').value = 'Emergency restock due to out-of-stock condition';
+    } else {
+        document.getElementById('quickAdjustTitle').textContent = 'Quick Reorder';
+        document.getElementById('quickReference').value = 'REORDER';
+        document.getElementById('quickNotes').value = 'Reorder due to low stock condition';
+    }
+    
+    new bootstrap.Modal(document.getElementById('quickAdjustModal')).show();
+}
+</script>
+{% endblock %}

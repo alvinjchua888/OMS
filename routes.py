@@ -1,6 +1,7 @@
 from flask import render_template, request, redirect, url_for, flash, jsonify, make_response
+from datetime import datetime
 from app import app
-from models import Customer, Order, OrderItem, Payment, Product
+from models import Customer, Order, OrderItem, Payment, Product, InventoryMovement
 from pdf_generator import generate_invoice_pdf
 from email_service import EmailService
 import logging
@@ -119,24 +120,66 @@ def create_order():
             # Create order
             order = Order(order_id, sold_to, ship_to, bill_to)
             
-            # Add line items
+            # Add line items and reserve inventory
             materials = app.config['MATERIALS']
+            products = app.config['PRODUCTS']
             item_count = int(request.form.get('item_count', 0))
+            
+            # Track stock reservations for potential rollback
+            stock_reservations = []
             
             for i in range(item_count):
                 material_id = request.form.get(f'material_{i}')
                 quantity = int(request.form.get(f'quantity_{i}', 0))
                 
                 if material_id and quantity > 0:
-                    material = materials.get(material_id)
-                    if material:
+                    # Check if product exists in new inventory system
+                    if material_id in products:
+                        product = products[material_id]
+                        
+                        # Check stock availability
+                        if not product.can_fulfill_quantity(quantity):
+                            # Rollback any previous reservations
+                            for prev_id, prev_qty in stock_reservations:
+                                products[prev_id].release_reserved_stock(prev_qty)
+                            
+                            flash(f'Insufficient stock for {product.name}. Available: {product.available_quantity()}, Required: {quantity}', 'danger')
+                            return redirect(url_for('create_order'))
+                        
+                        # Reserve stock
+                        if product.reserve_stock(quantity):
+                            stock_reservations.append((material_id, quantity))
+                            
+                            # Record inventory movement
+                            movement = InventoryMovement(
+                                product_code=material_id,
+                                movement_type="RESERVED",
+                                quantity=quantity,
+                                reference=order_id,
+                                notes=f"Stock reserved for order {order_id}",
+                                user="System"
+                            )
+                            app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
+                        
+                        # Create order item
                         item = OrderItem(
                             material_id=material_id,
-                            material_name=material['name'],
+                            material_name=product.name,
                             quantity=quantity,
-                            unit_price=material['price']
+                            unit_price=product.price
                         )
                         order.add_item(item)
+                    else:
+                        # Fallback to old materials system for backward compatibility
+                        material = materials.get(material_id)
+                        if material:
+                            item = OrderItem(
+                                material_id=material_id,
+                                material_name=material['name'],
+                                quantity=quantity,
+                                unit_price=material['price']
+                            )
+                            order.add_item(item)
             
             # Store order
             app.config['ORDERS'][order_id] = order
@@ -178,6 +221,23 @@ def process_orders():
                 if action == 'process' and order.process_order():
                     success_count += 1
                 elif action == 'ship' and order.ship_order():
+                    # Consume reserved stock when order is shipped
+                    products = app.config['PRODUCTS']
+                    for item in order.items:
+                        if item.material_id in products:
+                            product = products[item.material_id]
+                            product.consume_stock(item.quantity)
+                            
+                            # Record inventory movement
+                            movement = InventoryMovement(
+                                product_code=item.material_id,
+                                movement_type="OUT",
+                                quantity=item.quantity,
+                                reference=order_id,
+                                notes=f"Stock consumed for shipped order {order_id}",
+                                user="System"
+                            )
+                            app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
                     success_count += 1
         
         if success_count > 0:
@@ -565,6 +625,11 @@ def save_product():
     barcode = request.form.get('barcode', '').strip()
     active = 'active' in request.form
     
+    # Inventory fields
+    stock_quantity = request.form.get('stock_quantity', '0').strip()
+    min_stock_level = request.form.get('min_stock_level', '0').strip()
+    max_stock_level = request.form.get('max_stock_level', '0').strip()
+    
     if not all([code, name, unit]) or not price:
         flash('Please fill in all required fields (Code, Name, Price, Unit).', 'danger')
         return redirect(url_for('products'))
@@ -573,8 +638,16 @@ def save_product():
         price = float(price)
         if price < 0:
             raise ValueError("Price cannot be negative")
-    except ValueError:
-        flash('Please enter a valid price.', 'danger')
+        
+        stock_quantity = int(stock_quantity) if stock_quantity else 0
+        min_stock_level = int(min_stock_level) if min_stock_level else 0
+        max_stock_level = int(max_stock_level) if max_stock_level else 0
+        
+        if stock_quantity < 0 or min_stock_level < 0 or max_stock_level < 0:
+            raise ValueError("Stock quantities cannot be negative")
+        
+    except ValueError as e:
+        flash(f'Please enter valid values: {str(e)}', 'danger')
         return redirect(url_for('products'))
     
     # Check for duplicate code (unless updating existing)
@@ -583,26 +656,87 @@ def save_product():
         return redirect(url_for('products'))
     
     # Create or update product
-    product = Product(
-        code=code,
-        name=name,
-        price=price,
-        unit=unit,
-        description=description,
-        category=category,
-        sku=sku,
-        barcode=barcode,
-        active=active
-    )
+    is_new_product = not original_code or original_code not in products
+    
+    if is_new_product:
+        product = Product(
+            code=code,
+            name=name,
+            price=price,
+            unit=unit,
+            description=description,
+            category=category,
+            sku=sku,
+            barcode=barcode,
+            active=active,
+            stock_quantity=stock_quantity,
+            min_stock_level=min_stock_level,
+            max_stock_level=max_stock_level
+        )
+        action = "added"
+        
+        # Create initial inventory movement if stock > 0
+        if stock_quantity > 0:
+            movement = InventoryMovement(
+                product_code=code,
+                movement_type="IN",
+                quantity=stock_quantity,
+                reference="INITIAL_STOCK",
+                notes="Initial stock entry",
+                user="System"
+            )
+            app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
+    else:
+        # Update existing product
+        existing_product = products[original_code]
+        old_stock = existing_product.stock_quantity
+        
+        # Update product attributes
+        existing_product.name = name
+        existing_product.description = description
+        existing_product.category = category
+        existing_product.price = price
+        existing_product.unit = unit
+        existing_product.sku = sku
+        existing_product.barcode = barcode
+        existing_product.active = active
+        existing_product.min_stock_level = min_stock_level
+        existing_product.max_stock_level = max_stock_level
+        
+        # Handle stock quantity changes
+        if stock_quantity != old_stock:
+            if stock_quantity > old_stock:
+                # Stock increase
+                increase = stock_quantity - old_stock
+                existing_product.add_stock(increase)
+                movement = InventoryMovement(
+                    product_code=code,
+                    movement_type="IN",
+                    quantity=increase,
+                    reference="STOCK_ADJUSTMENT",
+                    notes=f"Stock adjustment: increased by {increase}",
+                    user="System"
+                )
+            else:
+                # Stock decrease
+                decrease = old_stock - stock_quantity
+                existing_product.consume_stock(decrease)
+                movement = InventoryMovement(
+                    product_code=code,
+                    movement_type="ADJUSTMENT",
+                    quantity=decrease,
+                    reference="STOCK_ADJUSTMENT",
+                    notes=f"Stock adjustment: decreased by {decrease}",
+                    user="System"
+                )
+            app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
+        
+        product = existing_product
+        action = "updated"
     
     # If updating and code changed, remove old entry
     if original_code and original_code != code and original_code in products:
         del products[original_code]
-        action = "updated"
-    elif original_code:
-        action = "updated"
-    else:
-        action = "added"
     
     products[code] = product
     
@@ -639,3 +773,113 @@ def delete_product():
     
     flash(f'Product "{product_name}" ({product_code}) has been deleted.', 'success')
     return redirect(url_for('products'))
+
+# Inventory Management Routes
+@app.route('/inventory')
+def inventory():
+    """Display inventory overview with stock levels"""
+    products = app.config['PRODUCTS']
+    
+    # Categorize products by stock status
+    low_stock_products = [p for p in products.values() if p.is_low_stock() and p.active]
+    out_of_stock_products = [p for p in products.values() if p.is_out_of_stock() and p.active]
+    
+    # Calculate total inventory value
+    total_inventory_value = sum(p.stock_quantity * p.price for p in products.values() if p.active)
+    
+    return render_template('inventory.html', 
+                         products=products,
+                         low_stock_products=low_stock_products,
+                         out_of_stock_products=out_of_stock_products,
+                         total_inventory_value=total_inventory_value)
+
+@app.route('/inventory/movements')
+def inventory_movements():
+    """Display inventory movement history"""
+    movements = app.config['INVENTORY_MOVEMENTS']
+    products = app.config['PRODUCTS']
+    
+    # Sort movements by timestamp, newest first
+    sorted_movements = sorted(movements.values(), key=lambda x: x.timestamp, reverse=True)
+    
+    return render_template('inventory_movements.html', 
+                         movements=sorted_movements, 
+                         products=products)
+
+@app.route('/inventory/adjust', methods=['POST'])
+def adjust_inventory():
+    """Adjust product inventory levels"""
+    products = app.config['PRODUCTS']
+    
+    product_code = request.form.get('product_code')
+    adjustment_type = request.form.get('adjustment_type')  # IN, OUT, ADJUSTMENT
+    quantity = request.form.get('quantity', '').strip()
+    reference = request.form.get('reference', '').strip()
+    notes = request.form.get('notes', '').strip()
+    
+    if not all([product_code, adjustment_type, quantity]):
+        flash('Please fill in all required fields.', 'danger')
+        return redirect(url_for('inventory'))
+    
+    try:
+        quantity = int(quantity)
+        if quantity <= 0:
+            raise ValueError("Quantity must be greater than 0")
+    except ValueError:
+        flash('Please enter a valid positive quantity.', 'danger')
+        return redirect(url_for('inventory'))
+    
+    if product_code not in products:
+        flash('Product not found.', 'danger')
+        return redirect(url_for('inventory'))
+    
+    product = products[product_code]
+    
+    # Apply inventory adjustment
+    if adjustment_type == 'IN':
+        product.add_stock(quantity)
+        flash(f'Added {quantity} units to {product.name} inventory.', 'success')
+    elif adjustment_type == 'OUT':
+        if product.stock_quantity < quantity:
+            flash(f'Cannot remove {quantity} units. Only {product.stock_quantity} units available.', 'danger')
+            return redirect(url_for('inventory'))
+        product.consume_stock(quantity)
+        flash(f'Removed {quantity} units from {product.name} inventory.', 'success')
+    elif adjustment_type == 'ADJUSTMENT':
+        # Direct adjustment to specific quantity
+        old_quantity = product.stock_quantity
+        product.stock_quantity = quantity
+        product.last_stock_update = datetime.now()
+        flash(f'Adjusted {product.name} inventory from {old_quantity} to {quantity} units.', 'success')
+    
+    # Record the movement
+    movement = InventoryMovement(
+        product_code=product_code,
+        movement_type=adjustment_type,
+        quantity=quantity,
+        reference=reference or "MANUAL_ADJUSTMENT",
+        notes=notes,
+        user="Admin"  # In real app, this would be the logged-in user
+    )
+    app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
+    
+    return redirect(url_for('inventory'))
+
+@app.route('/inventory/low-stock-report')
+def low_stock_report():
+    """Generate low stock report"""
+    products = app.config['PRODUCTS']
+    
+    low_stock_products = [
+        p for p in products.values() 
+        if p.is_low_stock() and p.active
+    ]
+    
+    out_of_stock_products = [
+        p for p in products.values() 
+        if p.is_out_of_stock() and p.active
+    ]
+    
+    return render_template('low_stock_report.html', 
+                         low_stock_products=low_stock_products,
+                         out_of_stock_products=out_of_stock_products)

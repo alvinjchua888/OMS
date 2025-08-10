@@ -13,13 +13,8 @@ app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-prod
 app.config['ORDERS'] = {}
 app.config['CUSTOMERS'] = {}
 app.config['PAYMENTS'] = {}
-app.config['PRODUCTS'] = {
-    'STEEL001': {'name': 'Steel Beam 10ft', 'price': 150.00, 'unit': 'each', 'description': 'Heavy-duty steel beam for construction', 'category': 'Steel', 'active': True},
-    'CONCRETE01': {'name': 'Concrete Mix 50lb', 'price': 12.50, 'unit': 'bag', 'description': 'Premium concrete mix for foundations', 'category': 'Concrete', 'active': True},
-    'LUMBER01': {'name': '2x4 Pine Lumber 8ft', 'price': 8.99, 'unit': 'piece', 'description': 'Quality pine lumber for framing', 'category': 'Lumber', 'active': True},
-    'REBAR01': {'name': 'Rebar #4 Grade 60', 'price': 3.75, 'unit': 'foot', 'description': 'Reinforcement bar for concrete', 'category': 'Steel', 'active': True},
-    'PLYWOOD01': {'name': 'Plywood Sheet 4x8', 'price': 45.00, 'unit': 'sheet', 'description': 'High-grade plywood sheet', 'category': 'Lumber', 'active': True}
-}
+app.config['PRODUCTS'] = {}
+app.config['INVENTORY_MOVEMENTS'] = {}
 # Keep MATERIALS for backward compatibility with existing order creation
 app.config['MATERIALS'] = app.config['PRODUCTS']
 
@@ -31,6 +26,57 @@ app.config['PRODUCT_COUNTER'] = 1
 
 # Import routes after app creation
 from routes import *
+
+# Initialize sample data
+def initialize_sample_data():
+    """Initialize with some sample products and inventory for testing"""
+    from models import Product, InventoryMovement
+    
+    # Create sample products with inventory
+    sample_products = [
+        Product('STEEL001', 'Steel Beam 10ft', 150.00, 'each', 
+                'Heavy-duty steel beam for construction', 'Steel', 'SKU-STEEL001', '', True, 25, 5, 100),
+        Product('CONCRETE01', 'Concrete Mix 50lb', 12.50, 'bag',
+                'Premium concrete mix for foundations', 'Concrete', 'SKU-CONCRETE01', '', True, 150, 20, 500),
+        Product('LUMBER01', '2x4 Pine Lumber 8ft', 8.99, 'piece',
+                'Quality pine lumber for framing', 'Lumber', 'SKU-LUMBER01', '', True, 75, 10, 200),
+        Product('REBAR01', 'Rebar #4 Grade 60', 3.75, 'foot',
+                'Reinforcement bar for concrete', 'Steel', 'SKU-REBAR01', '', True, 200, 50, 1000),
+        Product('PLYWOOD01', 'Plywood Sheet 4x8', 45.00, 'sheet',
+                'High-grade plywood sheet', 'Lumber', 'SKU-PLYWOOD01', '', True, 30, 5, 100),
+        Product('LOWSTOCK01', 'Low Stock Item', 25.00, 'each',
+                'Test product for low stock alerts', 'Test', 'SKU-LOW01', '', True, 3, 10, 50),
+        Product('OUTSTOCK01', 'Out of Stock Item', 35.00, 'each',
+                'Test product for out of stock alerts', 'Test', 'SKU-OUT01', '', True, 0, 5, 25)
+    ]
+    
+    for product in sample_products:
+        app.config['PRODUCTS'][product.code] = product
+        
+        # Create initial inventory movement for products with stock
+        if product.stock_quantity > 0:
+            movement = InventoryMovement(
+                product_code=product.code,
+                movement_type="IN",
+                quantity=product.stock_quantity,
+                reference="INITIAL_STOCK",
+                notes="Initial stock entry",
+                user="System"
+            )
+            app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
+        
+        # Update MATERIALS for backward compatibility
+        app.config['MATERIALS'][product.code] = {
+            'name': product.name,
+            'price': product.price,
+            'unit': product.unit,
+            'description': product.description,
+            'category': product.category,
+            'active': product.active
+        }
+
+# Initialize sample data on startup
+initialize_sample_data()  # Always initialize to replace old data structure
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)

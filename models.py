@@ -37,7 +37,8 @@ class Customer:
 class Product:
     def __init__(self, code: str, name: str, price: float, unit: str, 
                  description: str = "", category: str = "", sku: str = "", 
-                 barcode: str = "", active: bool = True):
+                 barcode: str = "", active: bool = True, stock_quantity: int = 0,
+                 min_stock_level: int = 0, max_stock_level: int = 0):
         self.code = code
         self.name = name
         self.description = description
@@ -47,7 +48,51 @@ class Product:
         self.sku = sku
         self.barcode = barcode
         self.active = active
+        self.stock_quantity = stock_quantity
+        self.min_stock_level = min_stock_level
+        self.max_stock_level = max_stock_level
+        self.reserved_quantity = 0  # Stock reserved for pending orders
         self.created_date = datetime.now()
+        self.last_stock_update = datetime.now()
+    
+    def available_quantity(self):
+        """Returns available stock (total stock minus reserved)"""
+        return max(0, self.stock_quantity - self.reserved_quantity)
+    
+    def is_low_stock(self):
+        """Check if product is below minimum stock level"""
+        return self.stock_quantity <= self.min_stock_level and self.min_stock_level > 0
+    
+    def is_out_of_stock(self):
+        """Check if product is completely out of stock"""
+        return self.available_quantity() <= 0
+    
+    def can_fulfill_quantity(self, quantity: int):
+        """Check if we can fulfill a specific quantity"""
+        return self.available_quantity() >= quantity
+    
+    def reserve_stock(self, quantity: int):
+        """Reserve stock for an order"""
+        if self.can_fulfill_quantity(quantity):
+            self.reserved_quantity += quantity
+            return True
+        return False
+    
+    def release_reserved_stock(self, quantity: int):
+        """Release reserved stock (e.g., when order is cancelled)"""
+        self.reserved_quantity = max(0, self.reserved_quantity - quantity)
+    
+    def consume_stock(self, quantity: int):
+        """Consume stock (e.g., when order is shipped)"""
+        if quantity <= self.reserved_quantity:
+            self.reserved_quantity -= quantity
+        self.stock_quantity = max(0, self.stock_quantity - quantity)
+        self.last_stock_update = datetime.now()
+    
+    def add_stock(self, quantity: int):
+        """Add stock (e.g., when receiving inventory)"""
+        self.stock_quantity += quantity
+        self.last_stock_update = datetime.now()
     
     def to_dict(self):
         return {
@@ -60,7 +105,39 @@ class Product:
             'sku': self.sku,
             'barcode': self.barcode,
             'active': self.active,
-            'created_date': self.created_date.isoformat() if self.created_date else None
+            'stock_quantity': self.stock_quantity,
+            'min_stock_level': self.min_stock_level,
+            'max_stock_level': self.max_stock_level,
+            'reserved_quantity': self.reserved_quantity,
+            'available_quantity': self.available_quantity(),
+            'is_low_stock': self.is_low_stock(),
+            'is_out_of_stock': self.is_out_of_stock(),
+            'created_date': self.created_date.isoformat() if self.created_date else None,
+            'last_stock_update': self.last_stock_update.isoformat() if self.last_stock_update else None
+        }
+
+class InventoryMovement:
+    def __init__(self, product_code: str, movement_type: str, quantity: int, 
+                 reference: str = "", notes: str = "", user: str = "System"):
+        self.movement_id = f"INV-{datetime.now().strftime('%Y%m%d-%H%M%S')}-{product_code}"
+        self.product_code = product_code
+        self.movement_type = movement_type  # IN, OUT, ADJUSTMENT, RESERVED, RELEASED
+        self.quantity = quantity
+        self.reference = reference  # Order ID, PO number, etc.
+        self.notes = notes
+        self.user = user
+        self.timestamp = datetime.now()
+    
+    def to_dict(self):
+        return {
+            'movement_id': self.movement_id,
+            'product_code': self.product_code,
+            'movement_type': self.movement_type,
+            'quantity': self.quantity,
+            'reference': self.reference,
+            'notes': self.notes,
+            'user': self.user,
+            'timestamp': self.timestamp.isoformat()
         }
 
 class OrderItem:
