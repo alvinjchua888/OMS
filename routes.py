@@ -689,6 +689,12 @@ def save_product():
     else:
         # Update existing product
         existing_product = products[original_code]
+        
+        # Ensure we have a Product object, not a dict
+        if not hasattr(existing_product, 'stock_quantity'):
+            flash('Product data error. Please refresh the page and try again.', 'danger')
+            return redirect(url_for('products'))
+        
         old_stock = existing_product.stock_quantity
         
         # Update product attributes
@@ -705,10 +711,11 @@ def save_product():
         
         # Handle stock quantity changes
         if stock_quantity != old_stock:
+            existing_product.stock_quantity = stock_quantity
+            
             if stock_quantity > old_stock:
                 # Stock increase
                 increase = stock_quantity - old_stock
-                existing_product.add_stock(increase)
                 movement = InventoryMovement(
                     product_code=code,
                     movement_type="IN",
@@ -720,7 +727,6 @@ def save_product():
             else:
                 # Stock decrease
                 decrease = old_stock - stock_quantity
-                existing_product.consume_stock(decrease)
                 movement = InventoryMovement(
                     product_code=code,
                     movement_type="ADJUSTMENT",
