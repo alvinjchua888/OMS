@@ -1,0 +1,110 @@
+from datetime import datetime
+from typing import Dict, List, Optional
+
+class Customer:
+    def __init__(self, customer_id: str, name: str, address: str, city: str, 
+                 postal_code: str, country: str, email: str = "", phone: str = ""):
+        self.customer_id = customer_id
+        self.name = name
+        self.address = address
+        self.city = city
+        self.postal_code = postal_code
+        self.country = country
+        self.email = email
+        self.phone = phone
+    
+    def to_dict(self):
+        return {
+            'customer_id': self.customer_id,
+            'name': self.name,
+            'address': self.address,
+            'city': self.city,
+            'postal_code': self.postal_code,
+            'country': self.country,
+            'email': self.email,
+            'phone': self.phone
+        }
+
+class OrderItem:
+    def __init__(self, material_id: str, material_name: str, quantity: int, 
+                 unit_price: float, line_total: float = None):
+        self.material_id = material_id
+        self.material_name = material_name
+        self.quantity = quantity
+        self.unit_price = unit_price
+        self.line_total = line_total or (quantity * unit_price)
+    
+    def to_dict(self):
+        return {
+            'material_id': self.material_id,
+            'material_name': self.material_name,
+            'quantity': self.quantity,
+            'unit_price': self.unit_price,
+            'line_total': self.line_total
+        }
+
+class Order:
+    def __init__(self, order_id: str, sold_to: Customer, ship_to: Customer = None, 
+                 bill_to: Customer = None):
+        self.order_id = order_id
+        self.sold_to = sold_to
+        self.ship_to = ship_to or sold_to
+        self.bill_to = bill_to or sold_to
+        self.items: List[OrderItem] = []
+        self.status = "CREATED"  # CREATED, PROCESSED, SHIPPED, BILLED
+        self.created_date = datetime.now()
+        self.processed_date = None
+        self.shipped_date = None
+        self.billed_date = None
+        self.order_total = 0.0
+        self.tax_rate = 0.08  # 8% tax
+        self.tax_amount = 0.0
+        self.total_with_tax = 0.0
+    
+    def add_item(self, item: OrderItem):
+        self.items.append(item)
+        self._calculate_totals()
+    
+    def _calculate_totals(self):
+        self.order_total = sum(item.line_total for item in self.items)
+        self.tax_amount = self.order_total * self.tax_rate
+        self.total_with_tax = self.order_total + self.tax_amount
+    
+    def process_order(self):
+        if self.status == "CREATED":
+            self.status = "PROCESSED"
+            self.processed_date = datetime.now()
+            return True
+        return False
+    
+    def ship_order(self):
+        if self.status == "PROCESSED":
+            self.status = "SHIPPED"
+            self.shipped_date = datetime.now()
+            return True
+        return False
+    
+    def bill_order(self):
+        if self.status == "SHIPPED":
+            self.status = "BILLED"
+            self.billed_date = datetime.now()
+            return True
+        return False
+    
+    def to_dict(self):
+        return {
+            'order_id': self.order_id,
+            'sold_to': self.sold_to.to_dict(),
+            'ship_to': self.ship_to.to_dict(),
+            'bill_to': self.bill_to.to_dict(),
+            'items': [item.to_dict() for item in self.items],
+            'status': self.status,
+            'created_date': self.created_date.isoformat() if self.created_date else None,
+            'processed_date': self.processed_date.isoformat() if self.processed_date else None,
+            'shipped_date': self.shipped_date.isoformat() if self.shipped_date else None,
+            'billed_date': self.billed_date.isoformat() if self.billed_date else None,
+            'order_total': self.order_total,
+            'tax_rate': self.tax_rate,
+            'tax_amount': self.tax_amount,
+            'total_with_tax': self.total_with_tax
+        }

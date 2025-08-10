@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ERP System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-speedometer2"></i> Dashboard</h1>
+        <p class="text-muted">Order management and billing overview</p>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-clipboard-data fs-3 text-primary"></i>
+                <h5 class="card-title mt-2">{{ stats.total_orders }}</h5>
+                <p class="card-text text-muted">Total Orders</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-plus-circle fs-3 text-info"></i>
+                <h5 class="card-title mt-2">{{ stats.created }}</h5>
+                <p class="card-text text-muted">Created</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-gear fs-3 text-warning"></i>
+                <h5 class="card-title mt-2">{{ stats.processed }}</h5>
+                <p class="card-text text-muted">Processed</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-truck fs-3 text-primary"></i>
+                <h5 class="card-title mt-2">{{ stats.shipped }}</h5>
+                <p class="card-text text-muted">Shipped</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-receipt fs-3 text-success"></i>
+                <h5 class="card-title mt-2">{{ stats.billed }}</h5>
+                <p class="card-text text-muted">Billed</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-2">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-currency-dollar fs-3 text-success"></i>
+                <h5 class="card-title mt-2">${{ "%.2f"|format(stats.total_revenue) }}</h5>
+                <p class="card-text text-muted">Revenue</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="row">
+    <div class="col">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Orders</h5>
+                <a href="{{ url_for('orders_list') }}" class="btn btn-outline-primary btn-sm">View All</a>
+            </div>
+            <div class="card-body">
+                {% if recent_orders %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Order ID</th>
+                                    <th>Customer</th>
+                                    <th>Status</th>
+                                    <th>Total</th>
+                                    <th>Created</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for order in recent_orders %}
+                                <tr>
+                                    <td>
+                                        <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                           class="text-decoration-none">{{ order.order_id }}</a>
+                                    </td>
+                                    <td>{{ order.sold_to.name }}</td>
+                                    <td>
+                                        {% if order.status == 'CREATED' %}
+                                            <span class="badge bg-info">{{ order.status }}</span>
+                                        {% elif order.status == 'PROCESSED' %}
+                                            <span class="badge bg-warning">{{ order.status }}</span>
+                                        {% elif order.status == 'SHIPPED' %}
+                                            <span class="badge bg-primary">{{ order.status }}</span>
+                                        {% elif order.status == 'BILLED' %}
+                                            <span class="badge bg-success">{{ order.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>${{ "%.2f"|format(order.total_with_tax) }}</td>
+                                    <td>{{ order.created_date.strftime('%Y-%m-%d') }}</td>
+                                    <td>
+                                        <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                           class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-inbox fs-1 text-muted"></i>
+                        <p class="text-muted mt-2">No orders yet. <a href="{{ url_for('create_order') }}">Create your first order</a></p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mt-4">
+    <div class="col">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning"></i> Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="{{ url_for('create_order') }}" class="btn btn-primary w-100">
+                            <i class="bi bi-plus-circle"></i><br>
+                            Create New Order
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('process_orders') }}" class="btn btn-warning w-100">
+                            <i class="bi bi-gear"></i><br>
+                            Process Orders
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('billing') }}" class="btn btn-success w-100">
+                            <i class="bi bi-receipt"></i><br>
+                            Generate Invoices
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{{ url_for('orders_list') }}" class="btn btn-info w-100">
+                            <i class="bi bi-list-ul"></i><br>
+                            View All Orders
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

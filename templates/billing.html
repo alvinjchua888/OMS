@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Billing - ERP System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-receipt"></i> Billing & Invoices</h1>
+        <p class="text-muted">Generate invoices for shipped orders and manage billing documents</p>
+    </div>
+</div>
+
+<!-- Orders Ready for Billing -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-file-earmark-plus"></i> Orders Ready for Billing</h5>
+        <span class="badge bg-primary">{{ shipped_orders|length }} orders</span>
+    </div>
+    <div class="card-body">
+        {% if shipped_orders %}
+            <form method="POST">
+                <input type="hidden" name="action" value="bill">
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th width="50">
+                                    <input type="checkbox" class="form-check-input" id="select-all-shipped" 
+                                           onchange="toggleSelectAll('shipped')">
+                                </th>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Bill To</th>
+                                <th>Items</th>
+                                <th class="text-end">Amount</th>
+                                <th>Shipped Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in shipped_orders %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input shipped-checkbox" 
+                                           name="order_ids" value="{{ order.order_id }}">
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="text-decoration-none">{{ order.order_id }}</a>
+                                </td>
+                                <td>{{ order.sold_to.name }}</td>
+                                <td>
+                                    <small>
+                                        {{ order.bill_to.name }}<br>
+                                        {{ order.bill_to.city }}, {{ order.bill_to.country }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ order.items|length }} items</span>
+                                </td>
+                                <td class="text-end">
+                                    <strong>${{ "%.2f"|format(order.total_with_tax) }}</strong>
+                                </td>
+                                <td>{{ order.shipped_date.strftime('%Y-%m-%d') if order.shipped_date else 'N/A' }}</td>
+                                <td>
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-light">
+                                <td colspan="5"><strong>Total Amount to Bill:</strong></td>
+                                <td class="text-end">
+                                    <strong>${{ "%.2f"|format(shipped_orders|map(attribute="total_with_tax")|sum) }}</strong>
+                                </td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div>
+                        <button type="submit" class="btn btn-success" 
+                                onclick="return confirm('Generate invoices for selected orders?')">
+                            <i class="bi bi-receipt"></i> Generate Invoices
+                        </button>
+                    </div>
+                    <div class="text-muted">
+                        <small>Select shipped orders to generate invoices and mark them as billed</small>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-check-circle fs-1 text-muted"></i>
+                <h6 class="mt-3 text-muted">No Orders Ready for Billing</h6>
+                <p class="text-muted">Ship some processed orders first to make them available for billing.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Billed Orders / Generated Invoices -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-file-earmark-check"></i> Generated Invoices</h5>
+        <span class="badge bg-success">{{ billed_orders|length }} invoices</span>
+    </div>
+    <div class="card-body">
+        {% if billed_orders %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Invoice ID</th>
+                            <th>Customer</th>
+                            <th>Bill To</th>
+                            <th>Items</th>
+                            <th class="text-end">Amount</th>
+                            <th>Invoice Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in billed_orders %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                   class="text-decoration-none fw-bold">{{ order.order_id }}</a>
+                            </td>
+                            <td>{{ order.sold_to.name }}</td>
+                            <td>
+                                <small>
+                                    {{ order.bill_to.name }}<br>
+                                    {{ order.bill_to.city }}, {{ order.bill_to.country }}
+                                </small>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">{{ order.items|length }} items</span>
+                            </td>
+                            <td class="text-end">
+                                <strong>${{ "%.2f"|format(order.total_with_tax) }}</strong>
+                            </td>
+                            <td>{{ order.billed_date.strftime('%Y-%m-%d') if order.billed_date else 'N/A' }}</td>
+                            <td>
+                                <span class="badge bg-success">BILLED</span>
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="btn btn-outline-primary" title="View Details">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
+                                       class="btn btn-outline-success" title="Download PDF" target="_blank">
+                                        <i class="bi bi-file-earmark-pdf"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="table-success">
+                            <td colspan="4"><strong>Total Invoiced Amount:</strong></td>
+                            <td class="text-end">
+                                <strong>${{ "%.2f"|format(billed_orders|map(attribute="total_with_tax")|sum) }}</strong>
+                            </td>
+                            <td colspan="3"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-receipt fs-1 text-muted"></i>
+                <h6 class="mt-3 text-muted">No Invoices Generated Yet</h6>
+                <p class="text-muted">Generate invoices for shipped orders to see them here.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Billing Statistics -->
+{% if billed_orders or shipped_orders %}
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-cash-stack fs-3 text-success"></i>
+                <h5 class="card-title mt-2">${{ "%.2f"|format(billed_orders|map(attribute="total_with_tax")|sum) }}</h5>
+                <p class="card-text text-muted">Total Revenue</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-file-earmark-check fs-3 text-success"></i>
+                <h5 class="card-title mt-2">{{ billed_orders|length }}</h5>
+                <p class="card-text text-muted">Invoices Generated</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-clock-history fs-3 text-primary"></i>
+                <h5 class="card-title mt-2">{{ shipped_orders|length }}</h5>
+                <p class="card-text text-muted">Pending Billing</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-currency-dollar fs-3 text-warning"></i>
+                <h5 class="card-title mt-2">${{ "%.2f"|format(shipped_orders|map(attribute="total_with_tax")|sum) }}</h5>
+                <p class="card-text text-muted">Pending Revenue</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Billing Workflow Info -->
+<div class="row mt-4">
+    <div class="col">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> Billing Workflow</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Invoice Generation:</strong>
+                        <ul class="mb-0">
+                            <li>Select shipped orders ready for billing</li>
+                            <li>Generate invoice documents automatically</li>
+                            <li>Mark orders as billed in the system</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>PDF Export:</strong>
+                        <ul class="mb-0">
+                            <li>Download professional PDF invoices</li>
+                            <li>Includes customer details and line items</li>
+                            <li>Ready for email or printing</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleSelectAll(type) {
+    const selectAllCheckbox = document.getElementById(`select-all-${type}`);
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+}
+
+// Update select all checkbox state when individual checkboxes change
+document.querySelectorAll('.shipped-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        updateSelectAllState('shipped');
+    });
+});
+
+function updateSelectAllState(type) {
+    const selectAllCheckbox = document.getElementById(`select-all-${type}`);
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    const checkedBoxes = document.querySelectorAll(`.${type}-checkbox:checked`);
+    
+    if (checkedBoxes.length === 0) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = false;
+    } else if (checkedBoxes.length === checkboxes.length) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = true;
+    } else {
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+</script>
+{% endblock %}

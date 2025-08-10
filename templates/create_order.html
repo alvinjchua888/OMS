@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}Create Order - ERP System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-plus-circle"></i> Create New Order</h1>
+        <p class="text-muted">Enter customer information and order items</p>
+    </div>
+</div>
+
+<form method="POST">
+    <!-- Customer Information -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-person"></i> Customer Information</h5>
+        </div>
+        <div class="card-body">
+            <!-- Sold To -->
+            <h6 class="text-primary mb-3">Sold To (Required)</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label">Company/Name *</label>
+                    <input type="text" class="form-control" name="sold_to_name" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input type="email" class="form-control" name="sold_to_email">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Address *</label>
+                    <input type="text" class="form-control" name="sold_to_address" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">City *</label>
+                    <input type="text" class="form-control" name="sold_to_city" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Postal Code *</label>
+                    <input type="text" class="form-control" name="sold_to_postal" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Country *</label>
+                    <input type="text" class="form-control" name="sold_to_country" required>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Phone</label>
+                    <input type="text" class="form-control" name="sold_to_phone">
+                </div>
+            </div>
+
+            <!-- Ship To -->
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="same_as_sold_to" name="same_as_sold_to" checked>
+                <label class="form-check-label" for="same_as_sold_to">
+                    Ship to same address as Sold To
+                </label>
+            </div>
+
+            <div id="ship_to_section" style="display: none;">
+                <h6 class="text-warning mb-3">Ship To</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Company/Name</label>
+                        <input type="text" class="form-control" name="ship_to_name">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Address</label>
+                        <input type="text" class="form-control" name="ship_to_address">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">City</label>
+                        <input type="text" class="form-control" name="ship_to_city">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Postal Code</label>
+                        <input type="text" class="form-control" name="ship_to_postal">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Country</label>
+                        <input type="text" class="form-control" name="ship_to_country">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bill To -->
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="same_bill_as_sold_to" name="same_bill_as_sold_to" checked>
+                <label class="form-check-label" for="same_bill_as_sold_to">
+                    Bill to same address as Sold To
+                </label>
+            </div>
+
+            <div id="bill_to_section" style="display: none;">
+                <h6 class="text-success mb-3">Bill To</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Company/Name</label>
+                        <input type="text" class="form-control" name="bill_to_name">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Address</label>
+                        <input type="text" class="form-control" name="bill_to_address">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">City</label>
+                        <input type="text" class="form-control" name="bill_to_city">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Postal Code</label>
+                        <input type="text" class="form-control" name="bill_to_postal">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Country</label>
+                        <input type="text" class="form-control" name="bill_to_country">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Items -->
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-cart"></i> Order Items</h5>
+            <button type="button" class="btn btn-primary btn-sm" onclick="addOrderItem()">
+                <i class="bi bi-plus"></i> Add Item
+            </button>
+        </div>
+        <div class="card-body">
+            <div id="order-items">
+                <!-- Items will be added here -->
+            </div>
+            <div class="text-center py-3 text-muted" id="no-items">
+                <i class="bi bi-cart-x fs-1"></i>
+                <p>No items added yet. Click "Add Item" to get started.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Summary -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-calculator"></i> Order Summary</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6 offset-md-6">
+                    <table class="table table-sm">
+                        <tr>
+                            <td>Subtotal:</td>
+                            <td class="text-end" id="subtotal">$0.00</td>
+                        </tr>
+                        <tr>
+                            <td>Tax (8%):</td>
+                            <td class="text-end" id="tax">$0.00</td>
+                        </tr>
+                        <tr class="table-active">
+                            <td><strong>Total:</strong></td>
+                            <td class="text-end"><strong id="total">$0.00</strong></td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Actions -->
+    <div class="d-flex gap-2 mb-4">
+        <button type="submit" class="btn btn-success">
+            <i class="bi bi-check-circle"></i> Create Order
+        </button>
+        <a href="{{ url_for('orders_list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Cancel
+        </a>
+    </div>
+
+    <input type="hidden" name="item_count" id="item-count" value="0">
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let itemCount = 0;
+const materials = {{ materials|tojson }};
+
+// Toggle ship-to section
+document.getElementById('same_as_sold_to').addEventListener('change', function() {
+    const shipToSection = document.getElementById('ship_to_section');
+    shipToSection.style.display = this.checked ? 'none' : 'block';
+});
+
+// Toggle bill-to section
+document.getElementById('same_bill_as_sold_to').addEventListener('change', function() {
+    const billToSection = document.getElementById('bill_to_section');
+    billToSection.style.display = this.checked ? 'none' : 'block';
+});
+
+function addOrderItem() {
+    const container = document.getElementById('order-items');
+    const noItemsMessage = document.getElementById('no-items');
+    
+    // Hide "no items" message
+    noItemsMessage.style.display = 'none';
+    
+    // Create material options
+    let materialOptions = '<option value="">Select Material...</option>';
+    for (const [id, material] of Object.entries(materials)) {
+        materialOptions += `<option value="${id}" data-price="${material.price}">${material.name} - $${material.price}</option>`;
+    }
+    
+    const itemHtml = `
+        <div class="row g-3 mb-3 border-bottom pb-3 order-item" data-index="${itemCount}">
+            <div class="col-md-5">
+                <label class="form-label">Material</label>
+                <select class="form-select" name="material_${itemCount}" onchange="updateItemTotal(${itemCount})" required>
+                    ${materialOptions}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Quantity</label>
+                <input type="number" class="form-control" name="quantity_${itemCount}" min="1" value="1" onchange="updateItemTotal(${itemCount})" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Unit Price</label>
+                <input type="text" class="form-control unit-price" readonly>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Line Total</label>
+                <input type="text" class="form-control line-total" readonly>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label">&nbsp;</label>
+                <button type="button" class="btn btn-outline-danger d-block" onclick="removeOrderItem(this)">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </div>
+        </div>
+    `;
+    
+    container.insertAdjacentHTML('beforeend', itemHtml);
+    itemCount++;
+    document.getElementById('item-count').value = itemCount;
+}
+
+function removeOrderItem(button) {
+    const item = button.closest('.order-item');
+    item.remove();
+    
+    // Show "no items" message if no items remain
+    const remainingItems = document.querySelectorAll('.order-item');
+    if (remainingItems.length === 0) {
+        document.getElementById('no-items').style.display = 'block';
+    }
+    
+    updateOrderSummary();
+}
+
+function updateItemTotal(index) {
+    const materialSelect = document.querySelector(`select[name="material_${index}"]`);
+    const quantityInput = document.querySelector(`input[name="quantity_${index}"]`);
+    const unitPriceInput = materialSelect.closest('.order-item').querySelector('.unit-price');
+    const lineTotalInput = materialSelect.closest('.order-item').querySelector('.line-total');
+    
+    const selectedOption = materialSelect.options[materialSelect.selectedIndex];
+    const unitPrice = selectedOption.getAttribute('data-price') || 0;
+    const quantity = parseInt(quantityInput.value) || 0;
+    const lineTotal = unitPrice * quantity;
+    
+    unitPriceInput.value = unitPrice ? `$${parseFloat(unitPrice).toFixed(2)}` : '';
+    lineTotalInput.value = lineTotal ? `$${lineTotal.toFixed(2)}` : '';
+    
+    updateOrderSummary();
+}
+
+function updateOrderSummary() {
+    let subtotal = 0;
+    
+    document.querySelectorAll('.line-total').forEach(input => {
+        const value = input.value.replace('$', '');
+        if (value) {
+            subtotal += parseFloat(value);
+        }
+    });
+    
+    const tax = subtotal * 0.08;
+    const total = subtotal + tax;
+    
+    document.getElementById('subtotal').textContent = `$${subtotal.toFixed(2)}`;
+    document.getElementById('tax').textContent = `$${tax.toFixed(2)}`;
+    document.getElementById('total').textContent = `$${total.toFixed(2)}`;
+}
+
+// Add initial item
+addOrderItem();
+</script>
+{% endblock %}

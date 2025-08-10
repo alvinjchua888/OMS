@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_id }} - ERP System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-file-text"></i> Order {{ order.order_id }}</h1>
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge bg-{{ 'info' if order.status == 'CREATED' else 'warning' if order.status == 'PROCESSED' else 'primary' if order.status == 'SHIPPED' else 'success' }} fs-6">
+                {{ order.status }}
+            </span>
+            <span class="text-muted">Created: {{ order.created_date.strftime('%Y-%m-%d %H:%M') }}</span>
+        </div>
+    </div>
+    <div class="col-auto">
+        <div class="btn-group">
+            {% if order.status == 'BILLED' %}
+                <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
+                   class="btn btn-success" target="_blank">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF Invoice
+                </a>
+            {% endif %}
+            <a href="{{ url_for('orders_list') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to Orders
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Order Timeline -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-clock-history"></i> Order Timeline</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="d-flex align-items-center {{ 'text-success' if order.status in ['CREATED', 'PROCESSED', 'SHIPPED', 'BILLED'] else 'text-muted' }}">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    <div>
+                        <strong>Created</strong><br>
+                        <small>{{ order.created_date.strftime('%Y-%m-%d %H:%M') if order.created_date else 'N/A' }}</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex align-items-center {{ 'text-success' if order.status in ['PROCESSED', 'SHIPPED', 'BILLED'] else 'text-muted' }}">
+                    <i class="bi bi-{{ 'check-circle-fill' if order.status in ['PROCESSED', 'SHIPPED', 'BILLED'] else 'circle' }} me-2"></i>
+                    <div>
+                        <strong>Processed</strong><br>
+                        <small>{{ order.processed_date.strftime('%Y-%m-%d %H:%M') if order.processed_date else 'Pending' }}</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex align-items-center {{ 'text-success' if order.status in ['SHIPPED', 'BILLED'] else 'text-muted' }}">
+                    <i class="bi bi-{{ 'check-circle-fill' if order.status in ['SHIPPED', 'BILLED'] else 'circle' }} me-2"></i>
+                    <div>
+                        <strong>Shipped</strong><br>
+                        <small>{{ order.shipped_date.strftime('%Y-%m-%d %H:%M') if order.shipped_date else 'Pending' }}</small>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="d-flex align-items-center {{ 'text-success' if order.status == 'BILLED' else 'text-muted' }}">
+                    <i class="bi bi-{{ 'check-circle-fill' if order.status == 'BILLED' else 'circle' }} me-2"></i>
+                    <div>
+                        <strong>Billed</strong><br>
+                        <small>{{ order.billed_date.strftime('%Y-%m-%d %H:%M') if order.billed_date else 'Pending' }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Customer Information -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-person"></i> Customer Information</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <h6 class="text-primary">Sold To</h6>
+                <address class="mb-0">
+                    <strong>{{ order.sold_to.name }}</strong><br>
+                    {{ order.sold_to.address }}<br>
+                    {{ order.sold_to.city }}, {{ order.sold_to.postal_code }}<br>
+                    {{ order.sold_to.country }}
+                    {% if order.sold_to.email %}
+                        <br><i class="bi bi-envelope"></i> {{ order.sold_to.email }}
+                    {% endif %}
+                    {% if order.sold_to.phone %}
+                        <br><i class="bi bi-telephone"></i> {{ order.sold_to.phone }}
+                    {% endif %}
+                </address>
+            </div>
+            <div class="col-md-4">
+                <h6 class="text-warning">Ship To</h6>
+                <address class="mb-0">
+                    <strong>{{ order.ship_to.name }}</strong><br>
+                    {{ order.ship_to.address }}<br>
+                    {{ order.ship_to.city }}, {{ order.ship_to.postal_code }}<br>
+                    {{ order.ship_to.country }}
+                </address>
+            </div>
+            <div class="col-md-4">
+                <h6 class="text-success">Bill To</h6>
+                <address class="mb-0">
+                    <strong>{{ order.bill_to.name }}</strong><br>
+                    {{ order.bill_to.address }}<br>
+                    {{ order.bill_to.city }}, {{ order.bill_to.postal_code }}<br>
+                    {{ order.bill_to.country }}
+                </address>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Order Items -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-cart"></i> Order Items</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Material ID</th>
+                        <th>Description</th>
+                        <th class="text-center">Quantity</th>
+                        <th class="text-end">Unit Price</th>
+                        <th class="text-end">Line Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                    <tr>
+                        <td>{{ item.material_id }}</td>
+                        <td>{{ item.material_name }}</td>
+                        <td class="text-center">{{ item.quantity }}</td>
+                        <td class="text-end">${{ "%.2f"|format(item.unit_price) }}</td>
+                        <td class="text-end">${{ "%.2f"|format(item.line_total) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-end"><strong>Subtotal:</strong></td>
+                        <td class="text-end"><strong>${{ "%.2f"|format(order.order_total) }}</strong></td>
+                    </tr>
+                    <tr>
+                        <td colspan="4" class="text-end">Tax ({{ "%.1f"|format(order.tax_rate * 100) }}%):</td>
+                        <td class="text-end">${{ "%.2f"|format(order.tax_amount) }}</td>
+                    </tr>
+                    <tr class="table-success">
+                        <td colspan="4" class="text-end"><strong>Total:</strong></td>
+                        <td class="text-end"><strong>${{ "%.2f"|format(order.total_with_tax) }}</strong></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Order Actions -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-gear"></i> Order Actions</h5>
+    </div>
+    <div class="card-body">
+        <div class="d-flex gap-2 flex-wrap">
+            {% if order.status == 'CREATED' %}
+                <form method="POST" action="{{ url_for('process_orders') }}" class="d-inline">
+                    <input type="hidden" name="action" value="process">
+                    <input type="hidden" name="order_ids" value="{{ order.order_id }}">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-gear"></i> Process Order
+                    </button>
+                </form>
+            {% elif order.status == 'PROCESSED' %}
+                <form method="POST" action="{{ url_for('process_orders') }}" class="d-inline">
+                    <input type="hidden" name="action" value="ship">
+                    <input type="hidden" name="order_ids" value="{{ order.order_id }}">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-truck"></i> Ship Order
+                    </button>
+                </form>
+            {% elif order.status == 'SHIPPED' %}
+                <form method="POST" action="{{ url_for('billing') }}" class="d-inline">
+                    <input type="hidden" name="action" value="bill">
+                    <input type="hidden" name="order_ids" value="{{ order.order_id }}">
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-receipt"></i> Generate Invoice
+                    </button>
+                </form>
+            {% elif order.status == 'BILLED' %}
+                <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
+                   class="btn btn-success" target="_blank">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF Invoice
+                </a>
+                <span class="badge bg-success fs-6 ms-2">Order Complete</span>
+            {% endif %}
+        </div>
+        
+        {% if order.status != 'BILLED' %}
+            <div class="alert alert-info mt-3 mb-0">
+                <i class="bi bi-info-circle"></i>
+                Next step: 
+                {% if order.status == 'CREATED' %}
+                    Process this order to prepare it for shipping.
+                {% elif order.status == 'PROCESSED' %}
+                    Ship this order to the customer.
+                {% elif order.status == 'SHIPPED' %}
+                    Generate an invoice for this shipped order.
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

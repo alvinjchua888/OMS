@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+
+{% block title %}Process Orders - ERP System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1><i class="bi bi-gear"></i> Process Orders</h1>
+        <p class="text-muted">Convert created orders to processed status and ship processed orders</p>
+    </div>
+</div>
+
+<!-- Process Created Orders -->
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-arrow-right-circle"></i> Orders Ready for Processing</h5>
+        <span class="badge bg-info">{{ created_orders|length }} orders</span>
+    </div>
+    <div class="card-body">
+        {% if created_orders %}
+            <form method="POST">
+                <input type="hidden" name="action" value="process">
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th width="50">
+                                    <input type="checkbox" class="form-check-input" id="select-all-created" 
+                                           onchange="toggleSelectAll('created')">
+                                </th>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Items</th>
+                                <th class="text-end">Total</th>
+                                <th>Created Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in created_orders %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input created-checkbox" 
+                                           name="order_ids" value="{{ order.order_id }}">
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="text-decoration-none">{{ order.order_id }}</a>
+                                </td>
+                                <td>{{ order.sold_to.name }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ order.items|length }} items</span>
+                                </td>
+                                <td class="text-end">${{ "%.2f"|format(order.total_with_tax) }}</td>
+                                <td>{{ order.created_date.strftime('%Y-%m-%d') }}</td>
+                                <td>
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div>
+                        <button type="submit" class="btn btn-warning" 
+                                onclick="return confirm('Process selected orders?')">
+                            <i class="bi bi-gear"></i> Process Selected Orders
+                        </button>
+                    </div>
+                    <div class="text-muted">
+                        <small>Select orders to process them for shipping preparation</small>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-check-circle fs-1 text-muted"></i>
+                <h6 class="mt-3 text-muted">No Orders Ready for Processing</h6>
+                <p class="text-muted">All created orders have been processed.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Ship Processed Orders -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-truck"></i> Orders Ready for Shipping</h5>
+        <span class="badge bg-warning">{{ processed_orders|length }} orders</span>
+    </div>
+    <div class="card-body">
+        {% if processed_orders %}
+            <form method="POST">
+                <input type="hidden" name="action" value="ship">
+                
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th width="50">
+                                    <input type="checkbox" class="form-check-input" id="select-all-processed" 
+                                           onchange="toggleSelectAll('processed')">
+                                </th>
+                                <th>Order ID</th>
+                                <th>Customer</th>
+                                <th>Ship To</th>
+                                <th>Items</th>
+                                <th class="text-end">Total</th>
+                                <th>Processed Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in processed_orders %}
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="form-check-input processed-checkbox" 
+                                           name="order_ids" value="{{ order.order_id }}">
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="text-decoration-none">{{ order.order_id }}</a>
+                                </td>
+                                <td>{{ order.sold_to.name }}</td>
+                                <td>
+                                    <small>
+                                        {{ order.ship_to.name }}<br>
+                                        {{ order.ship_to.city }}, {{ order.ship_to.country }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ order.items|length }} items</span>
+                                </td>
+                                <td class="text-end">${{ "%.2f"|format(order.total_with_tax) }}</td>
+                                <td>{{ order.processed_date.strftime('%Y-%m-%d') if order.processed_date else 'N/A' }}</td>
+                                <td>
+                                    <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
+                                       class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <div>
+                        <button type="submit" class="btn btn-primary" 
+                                onclick="return confirm('Ship selected orders?')">
+                            <i class="bi bi-truck"></i> Ship Selected Orders
+                        </button>
+                    </div>
+                    <div class="text-muted">
+                        <small>Select processed orders to mark them as shipped</small>
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="text-center py-4">
+                <i class="bi bi-truck fs-1 text-muted"></i>
+                <h6 class="mt-3 text-muted">No Orders Ready for Shipping</h6>
+                <p class="text-muted">Process some orders first to prepare them for shipping.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Processing Workflow Info -->
+<div class="row mt-4">
+    <div class="col">
+        <div class="card bg-light">
+            <div class="card-body">
+                <h6><i class="bi bi-info-circle"></i> Order Processing Workflow</h6>
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>1. Process Orders:</strong>
+                        <ul class="mb-0">
+                            <li>Review order details and customer information</li>
+                            <li>Verify material availability</li>
+                            <li>Prepare orders for shipping</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>2. Ship Orders:</strong>
+                        <ul class="mb-0">
+                            <li>Generate shipping documents</li>
+                            <li>Arrange logistics and delivery</li>
+                            <li>Update order status to shipped</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleSelectAll(type) {
+    const selectAllCheckbox = document.getElementById(`select-all-${type}`);
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    
+    checkboxes.forEach(checkbox => {
+        checkbox.checked = selectAllCheckbox.checked;
+    });
+}
+
+// Update select all checkbox state when individual checkboxes change
+document.querySelectorAll('.created-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        updateSelectAllState('created');
+    });
+});
+
+document.querySelectorAll('.processed-checkbox').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        updateSelectAllState('processed');
+    });
+});
+
+function updateSelectAllState(type) {
+    const selectAllCheckbox = document.getElementById(`select-all-${type}`);
+    const checkboxes = document.querySelectorAll(`.${type}-checkbox`);
+    const checkedBoxes = document.querySelectorAll(`.${type}-checkbox:checked`);
+    
+    if (checkedBoxes.length === 0) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = false;
+    } else if (checkedBoxes.length === checkboxes.length) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = true;
+    } else {
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+</script>
+{% endblock %}
