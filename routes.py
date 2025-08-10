@@ -838,6 +838,11 @@ def adjust_inventory():
     
     product = products[product_code]
     
+    # Ensure we have a Product object, not a dict
+    if not hasattr(product, 'add_stock'):
+        flash('Product data error. Please refresh the page.', 'danger')
+        return redirect(url_for('inventory'))
+    
     # Apply inventory adjustment
     if adjustment_type == 'IN':
         product.add_stock(quantity)
