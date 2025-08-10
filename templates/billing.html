@@ -114,7 +114,12 @@
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <h5 class="mb-0"><i class="bi bi-file-earmark-check"></i> Generated Invoices</h5>
-        <span class="badge bg-success">{{ billed_orders|length }} invoices</span>
+        <div class="d-flex gap-2 align-items-center">
+            <span class="badge bg-success">{{ billed_orders|length }} invoices</span>
+            <button type="button" class="btn btn-info btn-sm" onclick="bulkEmailInvoices()">
+                <i class="bi bi-envelope"></i> Email Selected
+            </button>
+        </div>
     </div>
     <div class="card-body">
         {% if billed_orders %}
@@ -122,13 +127,17 @@
                 <table class="table table-hover">
                     <thead>
                         <tr>
+                            <th>
+                                <input type="checkbox" id="select-all-billed" 
+                                       onchange="toggleAllCheckboxes('billed-checkbox', this.checked)">
+                            </th>
                             <th>Invoice ID</th>
                             <th>Customer</th>
-                            <th>Bill To</th>
+                            <th>Email</th>
                             <th>Items</th>
                             <th class="text-end">Amount</th>
                             <th>Invoice Date</th>
-                            <th>Status</th>
+                            <th>Email Status</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -136,14 +145,18 @@
                         {% for order in billed_orders %}
                         <tr>
                             <td>
+                                <input type="checkbox" class="billed-checkbox" value="{{ order.order_id }}"
+                                       onchange="updateSelectAllState('billed')"
+                                       {% if not (order.bill_to.email or order.sold_to.email) %}disabled title="No email address"{% endif %}>
+                            </td>
+                            <td>
                                 <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
                                    class="text-decoration-none fw-bold">{{ order.order_id }}</a>
                             </td>
                             <td>{{ order.sold_to.name }}</td>
                             <td>
-                                <small>
-                                    {{ order.bill_to.name }}<br>
-                                    {{ order.bill_to.city }}, {{ order.bill_to.country }}
+                                <small class="text-muted">
+                                    {{ order.bill_to.email or order.sold_to.email or 'No email' }}
                                 </small>
                             </td>
                             <td>
@@ -154,7 +167,13 @@
                             </td>
                             <td>{{ order.billed_date.strftime('%Y-%m-%d') if order.billed_date else 'N/A' }}</td>
                             <td>
-                                <span class="badge bg-success">BILLED</span>
+                                {% if order.invoice_sent %}
+                                    <span class="badge bg-info" title="Sent on {{ order.invoice_sent_date.strftime('%Y-%m-%d') if order.invoice_sent_date }}">
+                                        <i class="bi bi-check-circle"></i> Sent
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Not Sent</span>
+                                {% endif %}
                             </td>
                             <td>
                                 <div class="btn-group btn-group-sm">
@@ -319,6 +338,32 @@ function massProcessAll(action) {
         form.submit();
     }
     return false;
+}
+
+function bulkEmailInvoices() {
+    const checkboxes = document.querySelectorAll('.billed-checkbox:checked:not(:disabled)');
+    
+    if (checkboxes.length === 0) {
+        alert('Please select orders to email invoices for.');
+        return;
+    }
+    
+    if (confirm(`Send invoice emails for ${checkboxes.length} selected order(s)?`)) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '{{ url_for("bulk_email_invoices") }}';
+        
+        checkboxes.forEach(checkbox => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'order_ids';
+            input.value = checkbox.value;
+            form.appendChild(input);
+        });
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
 }
 </script>
 {% endblock %}

@@ -1,8 +1,8 @@
 # Overview
 
-This is a Flask-based ERP (Enterprise Resource Planning) system designed for order management and billing operations. The application provides a complete order lifecycle management system, allowing users to create customer orders, process them through various stages (Created → Processed → Shipped → Billed), and generate PDF invoices for completed orders.
+This is a Flask-based ERP (Enterprise Resource Planning) system designed for complete order-to-cash management. The application provides end-to-end order lifecycle management, from customer order creation through payment collection, with automated invoice generation and email delivery capabilities.
 
-The system features a dashboard with order statistics, order creation with customer information management, batch processing capabilities, and PDF invoice generation. It's built as an MVP with in-memory storage for rapid prototyping and demonstration purposes.
+The system features a comprehensive dashboard with payment tracking, order creation with multiple address types (sold-to, ship-to, bill-to), mass processing capabilities, PDF invoice generation with preview functionality, payment collection with multiple payment methods, and bulk email functionality for automated invoice delivery. Built as an MVP with in-memory storage for rapid prototyping and demonstration purposes.
 
 # User Preferences
 
@@ -23,10 +23,11 @@ Preferred communication style: Simple, everyday language.
 - **Session Management**: Flask sessions with configurable secret key for security
 
 ## Data Storage
-- **Storage Type**: In-memory dictionaries for MVP implementation (ORDERS, CUSTOMERS, MATERIALS)
+- **Storage Type**: In-memory dictionaries for MVP implementation (ORDERS, CUSTOMERS, MATERIALS, PAYMENTS)
 - **Data Persistence**: No persistent storage - data resets on application restart
 - **Material Catalog**: Pre-populated materials dictionary with pricing information
-- **Order Counter**: Incremental order ID generation starting from 1000
+- **Counters**: Incremental ID generation for orders and payments starting from 1000
+- **Payment Tracking**: Complete payment history with reference numbers and notes
 
 ## Authentication and Authorization
 - **Security**: Basic session secret key configuration
@@ -34,15 +35,18 @@ Preferred communication style: Simple, everyday language.
 - **Session Management**: Flask's built-in session handling for user state
 
 ## Order Management Workflow
-- **Order Lifecycle**: Four-stage process (CREATED → PROCESSED → SHIPPED → BILLED)
-- **Batch Operations**: Multiple order processing and shipping capabilities
+- **Order Lifecycle**: Five-stage process (CREATED → PROCESSED → SHIPPED → BILLED → PAID)
+- **Batch Operations**: Mass processing for orders, shipping, and billing with confirmation dialogs
 - **Customer Data**: Support for different billing addresses (Sold To, Ship To, Bill To)
 - **Line Items**: Dynamic order items with material selection and quantity management
+- **Payment Tracking**: Support for partial and full payments with multiple payment methods
 
-## PDF Generation
-- **Library**: ReportLab for professional invoice PDF generation
+## PDF Generation and Email System
+- **Library**: ReportLab for professional invoice PDF generation with proper formatting
 - **Document Structure**: Structured invoice layout with company branding and itemized billing
-- **File Handling**: In-memory PDF generation with direct download capability
+- **File Handling**: In-memory PDF generation with preview and download capabilities
+- **Email Integration**: SMTP-based bulk email system supporting Gmail, Outlook, and other providers
+- **Email Templates**: Professional HTML and text invoice emails with PDF attachments
 
 # External Dependencies
 

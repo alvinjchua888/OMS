@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Email Setup Help{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4><i class="bi bi-envelope-gear"></i> Email Configuration Help</h4>
+                </div>
+                <div class="card-body">
+                    <p class="lead">To enable bulk email functionality for sending invoices, you need to configure your email credentials.</p>
+                    
+                    <div class="alert alert-info">
+                        <h6><i class="bi bi-info-circle"></i> Required Environment Variables</h6>
+                        <ul class="mb-0">
+                            <li><code>EMAIL_USERNAME</code> - Your email address</li>
+                            <li><code>EMAIL_PASSWORD</code> - Your email password or app password</li>
+                            <li><code>SMTP_SERVER</code> - SMTP server (optional, defaults to Gmail)</li>
+                            <li><code>SMTP_PORT</code> - SMTP port (optional, defaults to 587)</li>
+                        </ul>
+                    </div>
+                    
+                    <h5>Gmail Setup</h5>
+                    <ol>
+                        <li>Use your Gmail address for <code>EMAIL_USERNAME</code></li>
+                        <li>Generate an App Password:
+                            <ul>
+                                <li>Go to Google Account settings</li>
+                                <li>Enable 2-factor authentication</li>
+                                <li>Go to Security → App passwords</li>
+                                <li>Generate a password for "Mail"</li>
+                                <li>Use this password for <code>EMAIL_PASSWORD</code></li>
+                            </ul>
+                        </li>
+                        <li>SMTP settings (automatic):
+                            <ul>
+                                <li><code>SMTP_SERVER</code>: smtp.gmail.com</li>
+                                <li><code>SMTP_PORT</code>: 587</li>
+                            </ul>
+                        </li>
+                    </ol>
+                    
+                    <h5>Outlook/Hotmail Setup</h5>
+                    <ol>
+                        <li>Use your Outlook address for <code>EMAIL_USERNAME</code></li>
+                        <li>Use your regular password for <code>EMAIL_PASSWORD</code></li>
+                        <li>Set SMTP settings:
+                            <ul>
+                                <li><code>SMTP_SERVER</code>: smtp-mail.outlook.com</li>
+                                <li><code>SMTP_PORT</code>: 587</li>
+                            </ul>
+                        </li>
+                    </ol>
+                    
+                    <h5>Yahoo Setup</h5>
+                    <ol>
+                        <li>Use your Yahoo address for <code>EMAIL_USERNAME</code></li>
+                        <li>Generate an App Password in Yahoo Account Security</li>
+                        <li>Set SMTP settings:
+                            <ul>
+                                <li><code>SMTP_SERVER</code>: smtp.mail.yahoo.com</li>
+                                <li><code>SMTP_PORT</code>: 587</li>
+                            </ul>
+                        </li>
+                    </ol>
+                    
+                    <div class="alert alert-warning">
+                        <h6><i class="bi bi-exclamation-triangle"></i> Security Note</h6>
+                        <p class="mb-0">Always use App Passwords instead of your main account password when possible. This is more secure and often required by email providers.</p>
+                    </div>
+                    
+                    <div class="alert alert-success">
+                        <h6><i class="bi bi-check-circle"></i> Testing</h6>
+                        <p class="mb-0">Once configured, the system will automatically test the connection when you try to send emails. Check the application logs for any connection issues.</p>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <a href="{{ url_for('billing') }}" class="btn btn-primary">
+                        <i class="bi bi-arrow-left"></i> Back to Billing
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

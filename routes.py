@@ -1,7 +1,8 @@
 from flask import render_template, request, redirect, url_for, flash, jsonify, make_response
 from app import app
-from models import Customer, Order, OrderItem
+from models import Customer, Order, OrderItem, Payment
 from pdf_generator import generate_invoice_pdf
+from email_service import EmailService
 import logging
 
 @app.route('/')
@@ -14,8 +15,10 @@ def index():
         'created': len([o for o in orders.values() if o.status == 'CREATED']),
         'processed': len([o for o in orders.values() if o.status == 'PROCESSED']),
         'shipped': len([o for o in orders.values() if o.status == 'SHIPPED']),
-        'billed': len([o for o in orders.values() if o.status == 'BILLED']),
-        'total_revenue': sum(o.total_with_tax for o in orders.values() if o.status == 'BILLED')
+        'billed': len([o for o in orders.values() if o.status in ['BILLED', 'PAID']]),
+        'paid': len([o for o in orders.values() if o.status == 'PAID']),
+        'total_revenue': sum(o.total_with_tax for o in orders.values() if o.status in ['BILLED', 'PAID']),
+        'total_outstanding': sum(o.remaining_balance for o in orders.values() if o.status in ['BILLED', 'PAID'] and o.remaining_balance > 0)
     }
     
     # Recent orders for dashboard
@@ -298,3 +301,143 @@ def mass_process():
         return redirect(url_for('process_orders'))
     else:
         return redirect(url_for('billing'))
+
+@app.route('/payments')
+def payments():
+    """Payment collection page"""
+    orders = app.config['ORDERS']
+    payments = app.config['PAYMENTS']
+    
+    # Get billed orders that are not fully paid
+    billed_orders = [o for o in orders.values() if o.status in ['BILLED', 'PAID']]
+    unpaid_orders = [o for o in billed_orders if o.remaining_balance > 0]
+    paid_orders = [o for o in billed_orders if o.payment_status == 'PAID']
+    
+    # Calculate payment statistics
+    payment_stats = {
+        'total_outstanding': sum(o.remaining_balance for o in unpaid_orders),
+        'total_paid': sum(o.amount_paid for o in billed_orders),
+        'unpaid_count': len(unpaid_orders),
+        'paid_count': len(paid_orders)
+    }
+    
+    return render_template('payments.html', 
+                         unpaid_orders=unpaid_orders,
+                         paid_orders=paid_orders,
+                         payment_stats=payment_stats)
+
+@app.route('/add_payment/<order_id>', methods=['POST'])
+def add_payment(order_id):
+    """Add payment to an order"""
+    orders = app.config['ORDERS']
+    payments = app.config['PAYMENTS']
+    
+    order = orders.get(order_id)
+    if not order:
+        flash('Order not found!', 'danger')
+        return redirect(url_for('payments'))
+    
+    try:
+        payment_amount = float(request.form.get('amount', 0))
+        payment_method = request.form.get('payment_method', 'CASH')
+        reference_number = request.form.get('reference_number', '')
+        notes = request.form.get('notes', '')
+        
+        if payment_amount <= 0:
+            flash('Payment amount must be greater than zero!', 'warning')
+            return redirect(url_for('payments'))
+        
+        if payment_amount > order.remaining_balance:
+            flash('Payment amount cannot exceed remaining balance!', 'warning')
+            return redirect(url_for('payments'))
+        
+        # Create payment record
+        payment_id = f"PAY{app.config['PAYMENT_COUNTER']}"
+        app.config['PAYMENT_COUNTER'] += 1
+        
+        payment = Payment(payment_id, order_id, payment_amount, payment_method)
+        payment.complete_payment(reference_number, notes)
+        payments[payment_id] = payment
+        
+        # Update order
+        order.add_payment(payment_amount)
+        
+        flash(f'Payment of ${payment_amount:.2f} added successfully to order {order_id}!', 'success')
+        
+    except ValueError:
+        flash('Invalid payment amount!', 'danger')
+    except Exception as e:
+        logging.error(f"Error adding payment: {str(e)}")
+        flash('Error processing payment. Please try again.', 'danger')
+    
+    return redirect(url_for('payments'))
+
+@app.route('/bulk_email_invoices', methods=['POST'])
+def bulk_email_invoices():
+    """Send invoices via email in bulk"""
+    orders = app.config['ORDERS']
+    email_service = EmailService()
+    
+    # Check if email service is configured
+    if not email_service.configured:
+        flash('Email service not configured. Please set up email credentials in environment variables.', 'warning')
+        return redirect(url_for('billing'))
+    
+    # Get orders to email
+    selected_orders = request.form.getlist('order_ids')
+    if not selected_orders:
+        flash('No orders selected for email!', 'warning')
+        return redirect(url_for('billing'))
+    
+    # Prepare email data
+    orders_data = []
+    for order_id in selected_orders:
+        order = orders.get(order_id)
+        if order and order.status == 'BILLED':
+            # Generate PDF
+            try:
+                pdf_content = generate_invoice_pdf(order)
+                orders_data.append({
+                    'email': order.bill_to.email if order.bill_to.email else order.sold_to.email,
+                    'order_id': order.order_id,
+                    'customer_name': order.bill_to.name,
+                    'pdf_content': pdf_content,
+                    'total_amount': order.total_with_tax
+                })
+            except Exception as e:
+                logging.error(f"Error generating PDF for order {order_id}: {str(e)}")
+                continue
+    
+    if not orders_data:
+        flash('No valid orders found for email sending!', 'warning')
+        return redirect(url_for('billing'))
+    
+    # Filter out orders without email addresses
+    orders_with_email = [od for od in orders_data if od['email']]
+    if len(orders_with_email) != len(orders_data):
+        skipped = len(orders_data) - len(orders_with_email)
+        flash(f'Skipped {skipped} order(s) due to missing email addresses.', 'warning')
+    
+    if not orders_with_email:
+        flash('No orders have valid email addresses!', 'warning')
+        return redirect(url_for('billing'))
+    
+    # Send emails
+    results = email_service.send_bulk_invoice_emails(orders_with_email)
+    
+    # Update orders to mark invoices as sent
+    for order_data in orders_with_email:
+        order = orders.get(order_data['order_id'])
+        if order:
+            order.mark_invoice_sent()
+    
+    # Show results
+    if results['success'] > 0:
+        flash(f'Successfully sent {results["success"]} invoice email(s)!', 'success')
+    
+    if results['failed'] > 0:
+        flash(f'Failed to send {results["failed"]} email(s). Check logs for details.', 'warning')
+        for error in results['errors'][:3]:  # Show first 3 errors
+            flash(f'Error: {error}', 'danger')
+    
+    return redirect(url_for('billing'))

@@ -10,4 +10,5 @@ dependencies = [
     "gunicorn>=23.0.0",
     "psycopg2-binary>=2.9.10",
     "reportlab>=4.4.3",
+    "sendgrid>=6.12.4",
 ]

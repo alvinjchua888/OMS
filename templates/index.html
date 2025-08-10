@@ -172,6 +172,12 @@
                         </a>
                     </div>
                     <div class="col-md-2">
+                        <a href="{{ url_for('payments') }}" class="btn btn-outline-info w-100 h-100">
+                            <i class="bi bi-credit-card"></i><br>
+                            Collect Payments
+                        </a>
+                    </div>
+                    <div class="col-md-2">
                         <form method="POST" action="{{ url_for('mass_process') }}" class="d-inline w-100">
                             <input type="hidden" name="action" value="process_all">
                             <button type="submit" class="btn btn-outline-warning w-100 h-100" 

@@ -43,6 +43,42 @@ class OrderItem:
             'line_total': self.line_total
         }
 
+class Payment:
+    def __init__(self, payment_id: str, order_id: str, amount: float, 
+                 payment_method: str, payment_date: datetime = None, status: str = "PENDING"):
+        self.payment_id = payment_id
+        self.order_id = order_id
+        self.amount = amount
+        self.payment_method = payment_method  # CASH, CREDIT_CARD, BANK_TRANSFER, CHECK
+        self.payment_date = payment_date or datetime.now()
+        self.status = status  # PENDING, COMPLETED, FAILED
+        self.reference_number = ""
+        self.notes = ""
+    
+    def complete_payment(self, reference_number: str = "", notes: str = ""):
+        self.status = "COMPLETED"
+        self.reference_number = reference_number
+        self.notes = notes
+        self.payment_date = datetime.now()
+        return True
+    
+    def fail_payment(self, notes: str = ""):
+        self.status = "FAILED"
+        self.notes = notes
+        return True
+    
+    def to_dict(self):
+        return {
+            'payment_id': self.payment_id,
+            'order_id': self.order_id,
+            'amount': self.amount,
+            'payment_method': self.payment_method,
+            'payment_date': self.payment_date.isoformat() if self.payment_date else None,
+            'status': self.status,
+            'reference_number': self.reference_number,
+            'notes': self.notes
+        }
+
 class Order:
     def __init__(self, order_id: str, sold_to: Customer, ship_to: Customer = None, 
                  bill_to: Customer = None):
@@ -51,15 +87,20 @@ class Order:
         self.ship_to = ship_to or sold_to
         self.bill_to = bill_to or sold_to
         self.items: List[OrderItem] = []
-        self.status = "CREATED"  # CREATED, PROCESSED, SHIPPED, BILLED
+        self.status = "CREATED"  # CREATED, PROCESSED, SHIPPED, BILLED, PAID
         self.created_date = datetime.now()
         self.processed_date = None
         self.shipped_date = None
         self.billed_date = None
+        self.paid_date = None
         self.order_total = 0.0
         self.tax_rate = 0.08  # 8% tax
         self.tax_amount = 0.0
         self.total_with_tax = 0.0
+        self.payment_status = "UNPAID"  # UNPAID, PARTIAL, PAID
+        self.amount_paid = 0.0
+        self.invoice_sent = False
+        self.invoice_sent_date = None
     
     def add_item(self, item: OrderItem):
         self.items.append(item)
@@ -91,6 +132,30 @@ class Order:
             return True
         return False
     
+    def add_payment(self, payment_amount: float):
+        """Add payment and update payment status"""
+        self.amount_paid += payment_amount
+        
+        if self.amount_paid >= self.total_with_tax:
+            self.payment_status = "PAID"
+            self.status = "PAID"
+            self.paid_date = datetime.now()
+        elif self.amount_paid > 0:
+            self.payment_status = "PARTIAL"
+        
+        return True
+    
+    def mark_invoice_sent(self):
+        """Mark invoice as sent via email"""
+        self.invoice_sent = True
+        self.invoice_sent_date = datetime.now()
+        return True
+    
+    @property
+    def remaining_balance(self):
+        """Calculate remaining balance to be paid"""
+        return max(0, self.total_with_tax - self.amount_paid)
+    
     def to_dict(self):
         return {
             'order_id': self.order_id,
@@ -103,8 +168,14 @@ class Order:
             'processed_date': self.processed_date.isoformat() if self.processed_date else None,
             'shipped_date': self.shipped_date.isoformat() if self.shipped_date else None,
             'billed_date': self.billed_date.isoformat() if self.billed_date else None,
+            'paid_date': self.paid_date.isoformat() if self.paid_date else None,
             'order_total': self.order_total,
             'tax_rate': self.tax_rate,
             'tax_amount': self.tax_amount,
-            'total_with_tax': self.total_with_tax
+            'total_with_tax': self.total_with_tax,
+            'payment_status': self.payment_status,
+            'amount_paid': self.amount_paid,
+            'remaining_balance': self.remaining_balance,
+            'invoice_sent': self.invoice_sent,
+            'invoice_sent_date': self.invoice_sent_date.isoformat() if self.invoice_sent_date else None
         }

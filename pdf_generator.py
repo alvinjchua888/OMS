@@ -69,13 +69,13 @@ def generate_invoice_pdf(order):
     # Customer Information
     elements.append(Paragraph("CUSTOMER INFORMATION", header_style))
     
-    # Customer details table
+    # Customer details table - using Paragraph objects for proper formatting
     customer_data = [
         ['Sold To:', 'Ship To:', 'Bill To:'],
         [
-            f"{order.sold_to.name}<br/>{order.sold_to.address}<br/>{order.sold_to.city}, {order.sold_to.postal_code}<br/>{order.sold_to.country}",
-            f"{order.ship_to.name}<br/>{order.ship_to.address}<br/>{order.ship_to.city}, {order.ship_to.postal_code}<br/>{order.ship_to.country}",
-            f"{order.bill_to.name}<br/>{order.bill_to.address}<br/>{order.bill_to.city}, {order.bill_to.postal_code}<br/>{order.bill_to.country}"
+            Paragraph(f"{order.sold_to.name}<br/>{order.sold_to.address}<br/>{order.sold_to.city}, {order.sold_to.postal_code}<br/>{order.sold_to.country}", styles['Normal']),
+            Paragraph(f"{order.ship_to.name}<br/>{order.ship_to.address}<br/>{order.ship_to.city}, {order.ship_to.postal_code}<br/>{order.ship_to.country}", styles['Normal']),
+            Paragraph(f"{order.bill_to.name}<br/>{order.bill_to.address}<br/>{order.bill_to.city}, {order.bill_to.postal_code}<br/>{order.bill_to.country}", styles['Normal'])
         ]
     ]
     

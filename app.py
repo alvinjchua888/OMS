@@ -12,6 +12,7 @@ app.secret_key = os.environ.get("SESSION_SECRET", "dev-secret-key-change-in-prod
 # In-memory storage for MVP
 app.config['ORDERS'] = {}
 app.config['CUSTOMERS'] = {}
+app.config['PAYMENTS'] = {}
 app.config['MATERIALS'] = {
     'MAT001': {'name': 'Widget A', 'price': 10.50},
     'MAT002': {'name': 'Widget B', 'price': 15.75},
@@ -20,8 +21,9 @@ app.config['MATERIALS'] = {
     'MAT005': {'name': 'Service Hours', 'price': 75.00}
 }
 
-# Initialize order counter
+# Initialize counters
 app.config['ORDER_COUNTER'] = 1000
+app.config['PAYMENT_COUNTER'] = 1000
 
 # Import routes after app creation
 from routes import *

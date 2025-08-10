@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Collection{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="mb-3">
+                <i class="bi bi-credit-card"></i> Payment Collection
+            </h2>
+            
+            <!-- Payment Statistics -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <h4 class="text-danger">${{ "%.2f"|format(payment_stats.total_outstanding) }}</h4>
+                            <p class="mb-0 text-muted">Total Outstanding</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <h4 class="text-success">${{ "%.2f"|format(payment_stats.total_paid) }}</h4>
+                            <p class="mb-0 text-muted">Total Paid</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <h4 class="text-warning">{{ payment_stats.unpaid_count }}</h4>
+                            <p class="mb-0 text-muted">Unpaid Orders</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card stat-card">
+                        <div class="card-body text-center">
+                            <h4 class="text-primary">{{ payment_stats.paid_count }}</h4>
+                            <p class="mb-0 text-muted">Paid Orders</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Unpaid Orders Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Unpaid Orders ({{ unpaid_orders|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if unpaid_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Customer</th>
+                                        <th>Total Amount</th>
+                                        <th>Paid Amount</th>
+                                        <th>Remaining Balance</th>
+                                        <th>Payment Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in unpaid_orders %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ order.order_id }}</strong>
+                                            <br><small class="text-muted">{{ order.billed_date.strftime('%Y-%m-%d') if order.billed_date }}</small>
+                                        </td>
+                                        <td>
+                                            {{ order.bill_to.name }}
+                                            <br><small class="text-muted">{{ order.bill_to.email or 'No email' }}</small>
+                                        </td>
+                                        <td>${{ "%.2f"|format(order.total_with_tax) }}</td>
+                                        <td>${{ "%.2f"|format(order.amount_paid) }}</td>
+                                        <td>
+                                            <span class="text-danger fw-bold">${{ "%.2f"|format(order.remaining_balance) }}</span>
+                                        </td>
+                                        <td>
+                                            {% if order.payment_status == 'UNPAID' %}
+                                                <span class="badge bg-danger">UNPAID</span>
+                                            {% elif order.payment_status == 'PARTIAL' %}
+                                                <span class="badge bg-warning">PARTIAL</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-success btn-sm" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#paymentModal" 
+                                                    data-order-id="{{ order.order_id }}"
+                                                    data-customer-name="{{ order.bill_to.name }}"
+                                                    data-remaining-balance="{{ order.remaining_balance }}">
+                                                <i class="bi bi-cash"></i> Add Payment
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="bi bi-check-circle display-1 text-success"></i>
+                            <p>All invoices have been paid!</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Paid Orders Section -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-check2-circle"></i> Paid Orders ({{ paid_orders|length }})</h5>
+                </div>
+                <div class="card-body">
+                    {% if paid_orders %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Order ID</th>
+                                        <th>Customer</th>
+                                        <th>Total Amount</th>
+                                        <th>Paid Amount</th>
+                                        <th>Payment Date</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for order in paid_orders %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ order.order_id }}</strong>
+                                            <br><small class="text-muted">{{ order.billed_date.strftime('%Y-%m-%d') if order.billed_date }}</small>
+                                        </td>
+                                        <td>{{ order.bill_to.name }}</td>
+                                        <td>${{ "%.2f"|format(order.total_with_tax) }}</td>
+                                        <td>${{ "%.2f"|format(order.amount_paid) }}</td>
+                                        <td>{{ order.paid_date.strftime('%Y-%m-%d') if order.paid_date else 'N/A' }}</td>
+                                        <td><span class="badge bg-success">PAID</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted py-4">
+                            <i class="bi bi-inbox display-1"></i>
+                            <p>No paid orders yet.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="paymentModalLabel">Add Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="paymentForm" method="POST" action="">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Customer:</label>
+                        <p class="fw-bold" id="modalCustomerName"></p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Remaining Balance:</label>
+                        <p class="fw-bold text-danger" id="modalRemainingBalance"></p>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="amount" class="form-label">Payment Amount *</label>
+                        <input type="number" class="form-control" id="amount" name="amount" 
+                               step="0.01" min="0.01" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="payment_method" class="form-label">Payment Method *</label>
+                        <select class="form-select" id="payment_method" name="payment_method" required>
+                            <option value="CASH">Cash</option>
+                            <option value="CREDIT_CARD">Credit Card</option>
+                            <option value="BANK_TRANSFER">Bank Transfer</option>
+                            <option value="CHECK">Check</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="reference_number" class="form-label">Reference Number</label>
+                        <input type="text" class="form-control" id="reference_number" name="reference_number"
+                               placeholder="Transaction ID, Check number, etc.">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="notes" name="notes" rows="2"
+                                  placeholder="Optional payment notes"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Add Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Handle payment modal
+document.addEventListener('DOMContentLoaded', function() {
+    const paymentModal = document.getElementById('paymentModal');
+    
+    paymentModal.addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        const orderId = button.getAttribute('data-order-id');
+        const customerName = button.getAttribute('data-customer-name');
+        const remainingBalance = button.getAttribute('data-remaining-balance');
+        
+        // Update modal content
+        document.getElementById('modalCustomerName').textContent = customerName;
+        document.getElementById('modalRemainingBalance').textContent = `$${parseFloat(remainingBalance).toFixed(2)}`;
+        
+        // Update form action
+        document.getElementById('paymentForm').action = `/add_payment/${orderId}`;
+        
+        // Set max amount to remaining balance
+        document.getElementById('amount').max = remainingBalance;
+    });
+    
+    // Reset form when modal is hidden
+    paymentModal.addEventListener('hidden.bs.modal', function() {
+        document.getElementById('paymentForm').reset();
+    });
+});
+</script>
+{% endblock %}
