@@ -780,15 +780,18 @@ def inventory():
     """Display inventory overview with stock levels"""
     products = app.config['PRODUCTS']
     
+    # Filter to only include Product objects (skip any legacy dict entries)
+    product_objects = {k: v for k, v in products.items() if hasattr(v, 'is_low_stock')}
+    
     # Categorize products by stock status
-    low_stock_products = [p for p in products.values() if p.is_low_stock() and p.active]
-    out_of_stock_products = [p for p in products.values() if p.is_out_of_stock() and p.active]
+    low_stock_products = [p for p in product_objects.values() if p.is_low_stock() and p.active]
+    out_of_stock_products = [p for p in product_objects.values() if p.is_out_of_stock() and p.active]
     
     # Calculate total inventory value
-    total_inventory_value = sum(p.stock_quantity * p.price for p in products.values() if p.active)
+    total_inventory_value = sum(p.stock_quantity * p.price for p in product_objects.values() if p.active)
     
     return render_template('inventory.html', 
-                         products=products,
+                         products=product_objects,
                          low_stock_products=low_stock_products,
                          out_of_stock_products=out_of_stock_products,
                          total_inventory_value=total_inventory_value)
@@ -854,11 +857,11 @@ def adjust_inventory():
     
     # Record the movement
     movement = InventoryMovement(
-        product_code=product_code,
-        movement_type=adjustment_type,
+        product_code=product_code or "",
+        movement_type=adjustment_type or "ADJUSTMENT",
         quantity=quantity,
         reference=reference or "MANUAL_ADJUSTMENT",
-        notes=notes,
+        notes=notes or "",
         user="Admin"  # In real app, this would be the logged-in user
     )
     app.config['INVENTORY_MOVEMENTS'][movement.movement_id] = movement
@@ -870,13 +873,16 @@ def low_stock_report():
     """Generate low stock report"""
     products = app.config['PRODUCTS']
     
+    # Filter to only include Product objects (skip any legacy dict entries)
+    product_objects = {k: v for k, v in products.items() if hasattr(v, 'is_low_stock')}
+    
     low_stock_products = [
-        p for p in products.values() 
+        p for p in product_objects.values() 
         if p.is_low_stock() and p.active
     ]
     
     out_of_stock_products = [
-        p for p in products.values() 
+        p for p in product_objects.values() 
         if p.is_out_of_stock() and p.active
     ]
     
