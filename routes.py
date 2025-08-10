@@ -225,7 +225,76 @@ def download_invoice_pdf(order_id):
         flash(f'Error generating PDF: {str(e)}', 'danger')
         return redirect(url_for('view_order', order_id=order_id))
 
+@app.route('/invoice/<order_id>/preview')
+def preview_invoice_pdf(order_id):
+    """Preview PDF invoice in browser"""
+    order = app.config['ORDERS'].get(order_id)
+    if not order:
+        flash('Order not found!', 'danger')
+        return redirect(url_for('orders_list'))
+    
+    if order.status != 'BILLED':
+        flash('Only billed orders can have PDF invoices generated!', 'warning')
+        return redirect(url_for('view_order', order_id=order_id))
+    
+    try:
+        pdf_content = generate_invoice_pdf(order)
+        
+        response = make_response(pdf_content)
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = f'inline; filename=invoice_{order_id}.pdf'
+        
+        return response
+    except Exception as e:
+        logging.error(f"Error generating PDF: {str(e)}")
+        flash(f'Error generating PDF: {str(e)}', 'danger')
+        return redirect(url_for('view_order', order_id=order_id))
+
 @app.route('/api/materials')
 def api_materials():
     """API endpoint to get materials for dynamic loading"""
     return jsonify(app.config['MATERIALS'])
+
+@app.route('/mass_process', methods=['POST'])
+def mass_process():
+    """Mass process all orders that can be processed"""
+    orders = app.config['ORDERS']
+    action = request.form.get('action')
+    
+    success_count = 0
+    total_count = 0
+    
+    if action == 'process_all':
+        # Process all CREATED orders
+        for order in orders.values():
+            if order.status == 'CREATED':
+                total_count += 1
+                if order.process_order():
+                    success_count += 1
+    
+    elif action == 'ship_all':
+        # Ship all PROCESSED orders
+        for order in orders.values():
+            if order.status == 'PROCESSED':
+                total_count += 1
+                if order.ship_order():
+                    success_count += 1
+    
+    elif action == 'bill_all':
+        # Bill all SHIPPED orders
+        for order in orders.values():
+            if order.status == 'SHIPPED':
+                total_count += 1
+                if order.bill_order():
+                    success_count += 1
+    
+    if success_count > 0:
+        flash(f'Successfully {action.replace("_all", "ed")} {success_count} out of {total_count} order(s)!', 'success')
+    else:
+        flash(f'No orders were {action.replace("_all", "ed")}. Check order statuses.', 'warning')
+    
+    # Redirect back to appropriate page
+    if action == 'process_all' or action == 'ship_all':
+        return redirect(url_for('process_orders'))
+    else:
+        return redirect(url_for('billing'))

@@ -147,29 +147,49 @@
             </div>
             <div class="card-body">
                 <div class="row g-3">
-                    <div class="col-md-3">
-                        <a href="{{ url_for('create_order') }}" class="btn btn-primary w-100">
+                    <div class="col-md-2">
+                        <a href="{{ url_for('create_order') }}" class="btn btn-primary w-100 h-100">
                             <i class="bi bi-plus-circle"></i><br>
                             Create New Order
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ url_for('process_orders') }}" class="btn btn-warning w-100">
+                    <div class="col-md-2">
+                        <a href="{{ url_for('process_orders') }}" class="btn btn-warning w-100 h-100">
                             <i class="bi bi-gear"></i><br>
                             Process Orders
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ url_for('billing') }}" class="btn btn-success w-100">
+                    <div class="col-md-2">
+                        <a href="{{ url_for('billing') }}" class="btn btn-success w-100 h-100">
                             <i class="bi bi-receipt"></i><br>
                             Generate Invoices
                         </a>
                     </div>
-                    <div class="col-md-3">
-                        <a href="{{ url_for('orders_list') }}" class="btn btn-info w-100">
+                    <div class="col-md-2">
+                        <a href="{{ url_for('orders_list') }}" class="btn btn-info w-100 h-100">
                             <i class="bi bi-list-ul"></i><br>
                             View All Orders
                         </a>
+                    </div>
+                    <div class="col-md-2">
+                        <form method="POST" action="{{ url_for('mass_process') }}" class="d-inline w-100">
+                            <input type="hidden" name="action" value="process_all">
+                            <button type="submit" class="btn btn-outline-warning w-100 h-100" 
+                                    onclick="return confirm('Process all created orders?')">
+                                <i class="bi bi-gear-wide-connected"></i><br>
+                                Mass Process
+                            </button>
+                        </form>
+                    </div>
+                    <div class="col-md-2">
+                        <form method="POST" action="{{ url_for('mass_process') }}" class="d-inline w-100">
+                            <input type="hidden" name="action" value="bill_all">
+                            <button type="submit" class="btn btn-outline-success w-100 h-100" 
+                                    onclick="return confirm('Generate invoices for all shipped orders?')">
+                                <i class="bi bi-receipt-cutoff"></i><br>
+                                Mass Billing
+                            </button>
+                        </form>
                     </div>
                 </div>
             </div>

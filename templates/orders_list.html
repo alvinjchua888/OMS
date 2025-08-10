@@ -118,6 +118,10 @@
                                         <i class="bi bi-eye"></i>
                                     </a>
                                     {% if order.status == 'BILLED' %}
+                                        <a href="{{ url_for('preview_invoice_pdf', order_id=order.order_id) }}" 
+                                           class="btn btn-outline-info" title="Preview PDF" target="_blank">
+                                            <i class="bi bi-eye-fill"></i>
+                                        </a>
                                         <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
                                            class="btn btn-outline-success" title="Download PDF" target="_blank">
                                             <i class="bi bi-file-earmark-pdf"></i>

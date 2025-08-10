@@ -85,10 +85,14 @@
                 </div>
                 
                 <div class="d-flex justify-content-between align-items-center mt-3">
-                    <div>
+                    <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-success" 
                                 onclick="return confirm('Generate invoices for selected orders?')">
                             <i class="bi bi-receipt"></i> Generate Invoices
+                        </button>
+                        <button type="button" class="btn btn-outline-success" 
+                                onclick="return massProcessAll('bill')">
+                            <i class="bi bi-receipt-cutoff"></i> Bill All Shipped
                         </button>
                     </div>
                     <div class="text-muted">
@@ -157,6 +161,10 @@
                                     <a href="{{ url_for('view_order', order_id=order.order_id) }}" 
                                        class="btn btn-outline-primary" title="View Details">
                                         <i class="bi bi-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('preview_invoice_pdf', order_id=order.order_id) }}" 
+                                       class="btn btn-outline-info" title="Preview PDF" target="_blank">
+                                        <i class="bi bi-eye-fill"></i>
                                     </a>
                                     <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
                                        class="btn btn-outline-success" title="Download PDF" target="_blank">
@@ -292,6 +300,25 @@ function updateSelectAllState(type) {
     } else {
         selectAllCheckbox.indeterminate = true;
     }
+}
+
+function massProcessAll(action) {
+    const actionText = action === 'bill' ? 'generate invoices for all shipped orders' : 'process all orders';
+    if (confirm(`Are you sure you want to ${actionText}?`)) {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '{{ url_for("mass_process") }}';
+        
+        const actionInput = document.createElement('input');
+        actionInput.type = 'hidden';
+        actionInput.name = 'action';
+        actionInput.value = action + '_all';
+        
+        form.appendChild(actionInput);
+        document.body.appendChild(form);
+        form.submit();
+    }
+    return false;
 }
 </script>
 {% endblock %}

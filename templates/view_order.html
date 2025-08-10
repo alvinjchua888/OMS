@@ -16,9 +16,13 @@
     <div class="col-auto">
         <div class="btn-group">
             {% if order.status == 'BILLED' %}
+                <a href="{{ url_for('preview_invoice_pdf', order_id=order.order_id) }}" 
+                   class="btn btn-info" target="_blank">
+                    <i class="bi bi-eye-fill"></i> Preview PDF
+                </a>
                 <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
                    class="btn btn-success" target="_blank">
-                    <i class="bi bi-file-earmark-pdf"></i> Download PDF Invoice
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
                 </a>
             {% endif %}
             <a href="{{ url_for('orders_list') }}" class="btn btn-outline-secondary">
@@ -198,9 +202,13 @@
                     </button>
                 </form>
             {% elif order.status == 'BILLED' %}
+                <a href="{{ url_for('preview_invoice_pdf', order_id=order.order_id) }}" 
+                   class="btn btn-info" target="_blank">
+                    <i class="bi bi-eye-fill"></i> Preview PDF
+                </a>
                 <a href="{{ url_for('download_invoice_pdf', order_id=order.order_id) }}" 
                    class="btn btn-success" target="_blank">
-                    <i class="bi bi-file-earmark-pdf"></i> Download PDF Invoice
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF
                 </a>
                 <span class="badge bg-success fs-6 ms-2">Order Complete</span>
             {% endif %}
