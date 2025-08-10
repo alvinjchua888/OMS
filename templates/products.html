@@ -65,7 +65,7 @@
                                         <td>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-outline-primary" 
-                                                        onclick="editProduct('{{ product_code }}', {{ product|tojson }})">
+                                                        onclick="editProduct('{{ product_code }}', '{{ product.name|e }}', '{{ product.description|e }}', '{{ product.category|e }}', {{ product.price }}, '{{ product.unit|e }}', '{{ product.sku|e }}', '{{ product.barcode|e }}', {{ product.active|lower }})">
                                                     <i class="bi bi-pencil"></i>
                                                 </button>
                                                 <button type="button" class="btn btn-outline-danger"
@@ -191,18 +191,18 @@
 </div>
 
 <script>
-function editProduct(productCode, productData) {
+function editProduct(productCode, name, description, category, price, unit, sku, barcode, active) {
     document.getElementById('productModalTitle').innerHTML = '<i class="bi bi-pencil"></i> Edit Product';
     document.getElementById('originalProductCode').value = productCode;
     document.getElementById('productCode').value = productCode;
-    document.getElementById('productName').value = productData.name;
-    document.getElementById('productDescription').value = productData.description || '';
-    document.getElementById('productCategory').value = productData.category || '';
-    document.getElementById('productPrice').value = productData.price;
-    document.getElementById('productUnit').value = productData.unit;
-    document.getElementById('productSKU').value = productData.sku || '';
-    document.getElementById('productBarcode').value = productData.barcode || '';
-    document.getElementById('productActive').checked = productData.active !== false;
+    document.getElementById('productName').value = name;
+    document.getElementById('productDescription').value = description || '';
+    document.getElementById('productCategory').value = category || '';
+    document.getElementById('productPrice').value = price;
+    document.getElementById('productUnit').value = unit;
+    document.getElementById('productSKU').value = sku || '';
+    document.getElementById('productBarcode').value = barcode || '';
+    document.getElementById('productActive').checked = active;
     document.getElementById('saveProductBtn').innerHTML = '<i class="bi bi-check"></i> Update Product';
     
     new bootstrap.Modal(document.getElementById('productModal')).show();

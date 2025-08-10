@@ -65,7 +65,7 @@
                                         <td>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-outline-primary" 
-                                                        onclick="editCustomer('{{ customer_id }}', {{ customer|tojson }})">
+                                                        onclick="editCustomer('{{ customer_id }}', '{{ customer.name|e }}', '{{ customer.email|e }}', '{{ customer.phone|e }}', '{{ customer.tax_id|e }}', '{{ customer.address|e }}', '{{ customer.city|e }}', '{{ customer.state|e }}', '{{ customer.postal_code|e }}', '{{ customer.country|e }}')"
                                                     <i class="bi bi-pencil"></i>
                                                 </button>
                                                 <button type="button" class="btn btn-outline-danger"
@@ -182,18 +182,18 @@
 </div>
 
 <script>
-function editCustomer(customerId, customerData) {
+function editCustomer(customerId, name, email, phone, taxId, address, city, state, postalCode, country) {
     document.getElementById('customerModalTitle').innerHTML = '<i class="bi bi-pencil"></i> Edit Customer';
     document.getElementById('customerId').value = customerId;
-    document.getElementById('customerName').value = customerData.name;
-    document.getElementById('customerEmail').value = customerData.email || '';
-    document.getElementById('customerPhone').value = customerData.phone || '';
-    document.getElementById('customerTax').value = customerData.tax_id || '';
-    document.getElementById('customerAddress').value = customerData.address;
-    document.getElementById('customerCity').value = customerData.city;
-    document.getElementById('customerState').value = customerData.state || '';
-    document.getElementById('customerPostal').value = customerData.postal_code || '';
-    document.getElementById('customerCountry').value = customerData.country;
+    document.getElementById('customerName').value = name;
+    document.getElementById('customerEmail').value = email || '';
+    document.getElementById('customerPhone').value = phone || '';
+    document.getElementById('customerTax').value = taxId || '';
+    document.getElementById('customerAddress').value = address;
+    document.getElementById('customerCity').value = city;
+    document.getElementById('customerState').value = state || '';
+    document.getElementById('customerPostal').value = postalCode || '';
+    document.getElementById('customerCountry').value = country;
     document.getElementById('saveCustomerBtn').innerHTML = '<i class="bi bi-check"></i> Update Customer';
     
     new bootstrap.Modal(document.getElementById('customerModal')).show();
