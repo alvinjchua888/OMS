@@ -3,7 +3,8 @@ from typing import Dict, List, Optional
 
 class Customer:
     def __init__(self, customer_id: str, name: str, address: str, city: str, 
-                 postal_code: str, country: str, email: str = "", phone: str = ""):
+                 postal_code: str, country: str, email: str = "", phone: str = "", 
+                 state: str = "", tax_id: str = ""):
         self.customer_id = customer_id
         self.name = name
         self.address = address
@@ -12,6 +13,10 @@ class Customer:
         self.country = country
         self.email = email
         self.phone = phone
+        self.state = state
+        self.tax_id = tax_id
+        self.order_count = 0  # Track number of orders for this customer
+        self.created_date = datetime.now()
     
     def to_dict(self):
         return {
@@ -22,7 +27,40 @@ class Customer:
             'postal_code': self.postal_code,
             'country': self.country,
             'email': self.email,
-            'phone': self.phone
+            'phone': self.phone,
+            'state': self.state,
+            'tax_id': self.tax_id,
+            'order_count': self.order_count,
+            'created_date': self.created_date.isoformat() if self.created_date else None
+        }
+
+class Product:
+    def __init__(self, code: str, name: str, price: float, unit: str, 
+                 description: str = "", category: str = "", sku: str = "", 
+                 barcode: str = "", active: bool = True):
+        self.code = code
+        self.name = name
+        self.description = description
+        self.category = category
+        self.price = price
+        self.unit = unit
+        self.sku = sku
+        self.barcode = barcode
+        self.active = active
+        self.created_date = datetime.now()
+    
+    def to_dict(self):
+        return {
+            'code': self.code,
+            'name': self.name,
+            'description': self.description,
+            'category': self.category,
+            'price': self.price,
+            'unit': self.unit,
+            'sku': self.sku,
+            'barcode': self.barcode,
+            'active': self.active,
+            'created_date': self.created_date.isoformat() if self.created_date else None
         }
 
 class OrderItem:

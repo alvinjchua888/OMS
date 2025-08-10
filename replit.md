@@ -2,7 +2,7 @@
 
 This is a Flask-based ERP (Enterprise Resource Planning) system designed for complete order-to-cash management. The application provides end-to-end order lifecycle management, from customer order creation through payment collection, with automated invoice generation and email delivery capabilities.
 
-The system features a comprehensive dashboard with payment tracking, order creation with multiple address types (sold-to, ship-to, bill-to), mass processing capabilities, PDF invoice generation with preview functionality, payment collection with multiple payment methods, and bulk email functionality for automated invoice delivery. Built as an MVP with in-memory storage for rapid prototyping and demonstration purposes.
+The system features a comprehensive dashboard with payment tracking, customer and product master data management, order creation with multiple address types (sold-to, ship-to, bill-to), mass processing capabilities, PDF invoice generation with preview functionality, payment collection with multiple payment methods, and bulk email functionality for automated invoice delivery. Built as an MVP with in-memory storage for rapid prototyping and demonstration purposes.
 
 # User Preferences
 
@@ -23,10 +23,11 @@ Preferred communication style: Simple, everyday language.
 - **Session Management**: Flask sessions with configurable secret key for security
 
 ## Data Storage
-- **Storage Type**: In-memory dictionaries for MVP implementation (ORDERS, CUSTOMERS, MATERIALS, PAYMENTS)
+- **Storage Type**: In-memory dictionaries for MVP implementation (ORDERS, CUSTOMERS, PRODUCTS, PAYMENTS)
 - **Data Persistence**: No persistent storage - data resets on application restart
-- **Material Catalog**: Pre-populated materials dictionary with pricing information
-- **Counters**: Incremental ID generation for orders and payments starting from 1000
+- **Product Catalog**: Enhanced product master with categories, descriptions, and status tracking
+- **Customer Database**: Complete customer profiles with contact information and order history
+- **Counters**: Incremental ID generation for orders, payments, customers, and products
 - **Payment Tracking**: Complete payment history with reference numbers and notes
 
 ## Authentication and Authorization

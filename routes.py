@@ -1,6 +1,6 @@
 from flask import render_template, request, redirect, url_for, flash, jsonify, make_response
 from app import app
-from models import Customer, Order, OrderItem, Payment
+from models import Customer, Order, OrderItem, Payment, Product
 from pdf_generator import generate_invoice_pdf
 from email_service import EmailService
 import logging
@@ -441,3 +441,181 @@ def bulk_email_invoices():
             flash(f'Error: {error}', 'danger')
     
     return redirect(url_for('billing'))
+
+# Customer Master Data Management Routes
+@app.route('/customers')
+def customers():
+    """Display customer master data"""
+    customers = app.config['CUSTOMERS']
+    return render_template('customers.html', customers=customers)
+
+@app.route('/customers/save', methods=['POST'])
+def save_customer():
+    """Save or update customer data"""
+    customers = app.config['CUSTOMERS']
+    
+    customer_id = request.form.get('customer_id')
+    name = request.form.get('name', '').strip()
+    email = request.form.get('email', '').strip()
+    phone = request.form.get('phone', '').strip()
+    tax_id = request.form.get('tax_id', '').strip()
+    address = request.form.get('address', '').strip()
+    city = request.form.get('city', '').strip()
+    state = request.form.get('state', '').strip()
+    postal_code = request.form.get('postal_code', '').strip()
+    country = request.form.get('country', '').strip()
+    
+    if not all([name, address, city, country]):
+        flash('Please fill in all required fields (Name, Address, City, Country).', 'danger')
+        return redirect(url_for('customers'))
+    
+    # Generate new customer ID if creating new customer
+    if not customer_id:
+        app.config['CUSTOMER_COUNTER'] += 1
+        customer_id = f"CUST{app.config['CUSTOMER_COUNTER']:04d}"
+        action = "added"
+    else:
+        action = "updated"
+    
+    # Create or update customer
+    customer = Customer(
+        customer_id=customer_id,
+        name=name,
+        address=address,
+        city=city,
+        postal_code=postal_code,
+        country=country,
+        email=email,
+        phone=phone,
+        state=state,
+        tax_id=tax_id
+    )
+    
+    # Preserve order count if updating existing customer
+    if customer_id in customers:
+        customer.order_count = customers[customer_id].order_count
+    
+    customers[customer_id] = customer
+    flash(f'Customer "{name}" has been {action} successfully.', 'success')
+    return redirect(url_for('customers'))
+
+@app.route('/customers/delete', methods=['POST'])
+def delete_customer():
+    """Delete a customer"""
+    customers = app.config['CUSTOMERS']
+    orders = app.config['ORDERS']
+    
+    customer_id = request.form.get('customer_id')
+    
+    if customer_id not in customers:
+        flash('Customer not found.', 'danger')
+        return redirect(url_for('customers'))
+    
+    # Check if customer has orders
+    customer_orders = [o for o in orders.values() if o.sold_to.customer_id == customer_id]
+    if customer_orders:
+        flash(f'Cannot delete customer with existing orders ({len(customer_orders)} orders found).', 'warning')
+        return redirect(url_for('customers'))
+    
+    customer_name = customers[customer_id].name
+    del customers[customer_id]
+    flash(f'Customer "{customer_name}" has been deleted.', 'success')
+    return redirect(url_for('customers'))
+
+# Product Master Data Management Routes
+@app.route('/products')
+def products():
+    """Display product master data"""
+    products = app.config['PRODUCTS']
+    return render_template('products.html', products=products)
+
+@app.route('/products/save', methods=['POST'])
+def save_product():
+    """Save or update product data"""
+    products = app.config['PRODUCTS']
+    
+    original_code = request.form.get('original_code', '').strip()
+    code = request.form.get('code', '').strip().upper()
+    name = request.form.get('name', '').strip()
+    description = request.form.get('description', '').strip()
+    category = request.form.get('category', '').strip()
+    price = request.form.get('price', '').strip()
+    unit = request.form.get('unit', '').strip()
+    sku = request.form.get('sku', '').strip()
+    barcode = request.form.get('barcode', '').strip()
+    active = 'active' in request.form
+    
+    if not all([code, name, unit]) or not price:
+        flash('Please fill in all required fields (Code, Name, Price, Unit).', 'danger')
+        return redirect(url_for('products'))
+    
+    try:
+        price = float(price)
+        if price < 0:
+            raise ValueError("Price cannot be negative")
+    except ValueError:
+        flash('Please enter a valid price.', 'danger')
+        return redirect(url_for('products'))
+    
+    # Check for duplicate code (unless updating existing)
+    if original_code != code and code in products:
+        flash(f'Product code "{code}" already exists.', 'danger')
+        return redirect(url_for('products'))
+    
+    # Create or update product
+    product = Product(
+        code=code,
+        name=name,
+        price=price,
+        unit=unit,
+        description=description,
+        category=category,
+        sku=sku,
+        barcode=barcode,
+        active=active
+    )
+    
+    # If updating and code changed, remove old entry
+    if original_code and original_code != code and original_code in products:
+        del products[original_code]
+        action = "updated"
+    elif original_code:
+        action = "updated"
+    else:
+        action = "added"
+    
+    products[code] = product
+    
+    # Update MATERIALS for backward compatibility
+    app.config['MATERIALS'][code] = {
+        'name': name,
+        'price': price,
+        'unit': unit,
+        'description': description,
+        'category': category,
+        'active': active
+    }
+    
+    flash(f'Product "{name}" ({code}) has been {action} successfully.', 'success')
+    return redirect(url_for('products'))
+
+@app.route('/products/delete', methods=['POST'])
+def delete_product():
+    """Delete a product"""
+    products = app.config['PRODUCTS']
+    
+    product_code = request.form.get('product_code')
+    
+    if product_code not in products:
+        flash('Product not found.', 'danger')
+        return redirect(url_for('products'))
+    
+    product_name = products[product_code].name
+    del products[product_code]
+    
+    # Remove from MATERIALS for backward compatibility
+    if product_code in app.config['MATERIALS']:
+        del app.config['MATERIALS'][product_code]
+    
+    flash(f'Product "{product_name}" ({product_code}) has been deleted.', 'success')
+    return redirect(url_for('products'))
