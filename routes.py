@@ -45,23 +45,47 @@ def orders_list():
 @app.route('/create_order', methods=['GET', 'POST'])
 def create_order():
     """Create a new customer order"""
+    if request.method == 'GET':
+        # Pass customers and materials to template
+        customers = app.config['CUSTOMERS']
+        materials = app.config['MATERIALS']
+        return render_template('create_order.html', customers=customers, materials=materials)
+        
     if request.method == 'POST':
         try:
             # Generate order ID
             order_id = f"ORD-{app.config['ORDER_COUNTER']:06d}"
             app.config['ORDER_COUNTER'] += 1
             
-            # Create customers from form data
-            sold_to = Customer(
-                customer_id=f"CUST-{len(app.config['CUSTOMERS']) + 1:04d}",
-                name=request.form['sold_to_name'],
-                address=request.form['sold_to_address'],
-                city=request.form['sold_to_city'],
-                postal_code=request.form['sold_to_postal'],
-                country=request.form['sold_to_country'],
-                email=request.form.get('sold_to_email', ''),
-                phone=request.form.get('sold_to_phone', '')
-            )
+            # Get or create customers from form data
+            customers = app.config['CUSTOMERS']
+            
+            # Check if using existing customer or creating new one
+            existing_customer_id = request.form.get('existing_customer')
+            
+            if existing_customer_id and existing_customer_id in customers:
+                # Use existing customer
+                sold_to = customers[existing_customer_id]
+                # Update order count for existing customer
+                sold_to.order_count += 1
+            else:
+                # Create new customer from form data
+                app.config['CUSTOMER_COUNTER'] += 1
+                customer_id = f"CUST{app.config['CUSTOMER_COUNTER']:04d}"
+                
+                sold_to = Customer(
+                    customer_id=customer_id,
+                    name=request.form['sold_to_name'],
+                    address=request.form['sold_to_address'],
+                    city=request.form['sold_to_city'],
+                    postal_code=request.form['sold_to_postal'],
+                    country=request.form['sold_to_country'],
+                    email=request.form.get('sold_to_email', ''),
+                    phone=request.form.get('sold_to_phone', '')
+                )
+                
+                # Store new customer
+                customers[customer_id] = sold_to
             
             # Ship-to (can be same as sold-to)
             if request.form.get('same_as_sold_to'):
@@ -89,12 +113,8 @@ def create_order():
                     country=request.form['bill_to_country']
                 )
             
-            # Store customers
-            app.config['CUSTOMERS'][sold_to.customer_id] = sold_to
-            if ship_to != sold_to:
-                app.config['CUSTOMERS'][ship_to.customer_id] = ship_to
-            if bill_to != sold_to:
-                app.config['CUSTOMERS'][bill_to.customer_id] = bill_to
+            # Note: sold_to customer already stored above if new
+            # ship_to and bill_to use same customer for MVP
             
             # Create order
             order = Order(order_id, sold_to, ship_to, bill_to)
@@ -128,8 +148,8 @@ def create_order():
             logging.error(f"Error creating order: {str(e)}")
             flash(f'Error creating order: {str(e)}', 'danger')
     
-    materials = app.config['MATERIALS']
-    return render_template('create_order.html', materials=materials)
+    # This shouldn't be reached due to the GET handler above
+    return redirect(url_for('create_order'))
 
 @app.route('/order/<order_id>')
 def view_order(order_id):

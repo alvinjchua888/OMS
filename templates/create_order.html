@@ -17,36 +17,73 @@
             <h5 class="mb-0"><i class="bi bi-person"></i> Customer Information</h5>
         </div>
         <div class="card-body">
-            <!-- Sold To -->
-            <h6 class="text-primary mb-3">Sold To (Required)</h6>
-            <div class="row g-3 mb-4">
-                <div class="col-md-6">
-                    <label class="form-label">Company/Name *</label>
-                    <input type="text" class="form-control" name="sold_to_name" required>
+            <!-- Customer Selection -->
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="text-primary mb-0">Customer Selection</h6>
+                    <a href="{{ url_for('customers') }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                        <i class="bi bi-plus-circle"></i> Manage Customers
+                    </a>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label">Email</label>
-                    <input type="email" class="form-control" name="sold_to_email">
+                
+                {% if customers %}
+                <div class="mb-3">
+                    <label class="form-label">Select Existing Customer</label>
+                    <select class="form-select" id="existing_customer" name="existing_customer" onchange="toggleCustomerForm()">
+                        <option value="">-- Select a customer or create new --</option>
+                        {% for customer_id, customer in customers.items() %}
+                        <option value="{{ customer_id }}" 
+                                data-name="{{ customer.name }}"
+                                data-email="{{ customer.email }}"
+                                data-phone="{{ customer.phone }}"
+                                data-address="{{ customer.address }}"
+                                data-city="{{ customer.city }}"
+                                data-postal="{{ customer.postal_code }}"
+                                data-country="{{ customer.country }}">
+                            {{ customer.name }} ({{ customer_id }})
+                        </option>
+                        {% endfor %}
+                    </select>
                 </div>
-                <div class="col-md-6">
-                    <label class="form-label">Address *</label>
-                    <input type="text" class="form-control" name="sold_to_address" required>
+                {% else %}
+                <div class="alert alert-info mb-3">
+                    <i class="bi bi-info-circle"></i> No customers in database. You'll create a new customer with this order.
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label">City *</label>
-                    <input type="text" class="form-control" name="sold_to_city" required>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Postal Code *</label>
-                    <input type="text" class="form-control" name="sold_to_postal" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Country *</label>
-                    <input type="text" class="form-control" name="sold_to_country" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Phone</label>
-                    <input type="text" class="form-control" name="sold_to_phone">
+                {% endif %}
+            </div>
+            
+            <!-- New Customer Form (shown when no customer selected) -->
+            <div id="customer_form">
+                <h6 class="text-primary mb-3">Customer Information</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Company/Name *</label>
+                        <input type="text" class="form-control" id="sold_to_name" name="sold_to_name" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" class="form-control" id="sold_to_email" name="sold_to_email">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Address *</label>
+                        <input type="text" class="form-control" id="sold_to_address" name="sold_to_address" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">City *</label>
+                        <input type="text" class="form-control" id="sold_to_city" name="sold_to_city" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Postal Code *</label>
+                        <input type="text" class="form-control" id="sold_to_postal" name="sold_to_postal" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Country *</label>
+                        <input type="text" class="form-control" id="sold_to_country" name="sold_to_country" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone</label>
+                        <input type="text" class="form-control" id="sold_to_phone" name="sold_to_phone">
+                    </div>
                 </div>
             </div>
 
@@ -184,6 +221,58 @@
 <script>
 let itemCount = 0;
 const materials = {{ materials|tojson }};
+
+// Toggle customer form based on selection
+function toggleCustomerForm() {
+    const selectElement = document.getElementById('existing_customer');
+    const customerForm = document.getElementById('customer_form');
+    const selectedOption = selectElement.options[selectElement.selectedIndex];
+    
+    if (selectElement.value && selectedOption) {
+        // Hide form and populate with selected customer data
+        customerForm.style.display = 'none';
+        
+        // Clear required attributes when using existing customer
+        document.getElementById('sold_to_name').removeAttribute('required');
+        document.getElementById('sold_to_address').removeAttribute('required');
+        document.getElementById('sold_to_city').removeAttribute('required');
+        document.getElementById('sold_to_postal').removeAttribute('required');
+        document.getElementById('sold_to_country').removeAttribute('required');
+        
+        // Optionally populate fields for display (though they won't be used)
+        document.getElementById('sold_to_name').value = selectedOption.dataset.name || '';
+        document.getElementById('sold_to_email').value = selectedOption.dataset.email || '';
+        document.getElementById('sold_to_phone').value = selectedOption.dataset.phone || '';
+        document.getElementById('sold_to_address').value = selectedOption.dataset.address || '';
+        document.getElementById('sold_to_city').value = selectedOption.dataset.city || '';
+        document.getElementById('sold_to_postal').value = selectedOption.dataset.postal || '';
+        document.getElementById('sold_to_country').value = selectedOption.dataset.country || '';
+    } else {
+        // Show form for new customer
+        customerForm.style.display = 'block';
+        
+        // Restore required attributes
+        document.getElementById('sold_to_name').setAttribute('required', 'required');
+        document.getElementById('sold_to_address').setAttribute('required', 'required');
+        document.getElementById('sold_to_city').setAttribute('required', 'required');
+        document.getElementById('sold_to_postal').setAttribute('required', 'required');
+        document.getElementById('sold_to_country').setAttribute('required', 'required');
+        
+        // Clear form fields
+        document.getElementById('sold_to_name').value = '';
+        document.getElementById('sold_to_email').value = '';
+        document.getElementById('sold_to_phone').value = '';
+        document.getElementById('sold_to_address').value = '';
+        document.getElementById('sold_to_city').value = '';
+        document.getElementById('sold_to_postal').value = '';
+        document.getElementById('sold_to_country').value = '';
+    }
+}
+
+// Initialize customer form on page load
+document.addEventListener('DOMContentLoaded', function() {
+    toggleCustomerForm();
+});
 
 // Toggle ship-to section
 document.getElementById('same_as_sold_to').addEventListener('change', function() {
