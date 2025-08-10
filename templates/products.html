@@ -59,10 +59,12 @@
                                         <td>
                                             <div class="d-flex align-items-center">
                                                 <span class="me-2">{{ product.stock_quantity or 0 }}</span>
-                                                {% if hasattr(product, 'is_low_stock') and product.is_low_stock() %}
-                                                    <i class="bi bi-exclamation-triangle text-warning" title="Low Stock"></i>
-                                                {% elif hasattr(product, 'is_out_of_stock') and product.is_out_of_stock() %}
-                                                    <i class="bi bi-x-circle text-danger" title="Out of Stock"></i>
+                                                {% if product.stock_quantity is defined and product.min_stock_level is defined %}
+                                                    {% if product.stock_quantity == 0 %}
+                                                        <i class="bi bi-x-circle text-danger" title="Out of Stock"></i>
+                                                    {% elif product.stock_quantity <= product.min_stock_level %}
+                                                        <i class="bi bi-exclamation-triangle text-warning" title="Low Stock"></i>
+                                                    {% endif %}
                                                 {% endif %}
                                             </div>
                                         </td>
@@ -76,7 +78,7 @@
                                         <td>
                                             <div class="btn-group btn-group-sm">
                                                 <button type="button" class="btn btn-outline-primary" 
-                                                        onclick="editProduct('{{ product_code }}', '{{ product.name|e }}', '{{ product.description|e }}', '{{ product.category|e }}', {{ product.price }}, '{{ product.unit|e }}', '{{ product.sku|e }}', '{{ product.barcode|e }}', {{ product.active|lower }}, {{ product.stock_quantity or 0 }}, {{ product.min_stock_level or 0 }}, {{ product.max_stock_level or 0 }})">
+                                                        onclick="editProduct('{{ product_code }}', '{{ product.name|e }}', '{{ product.description|e }}', '{{ product.category|e }}', {{ product.price }}, '{{ product.unit|e }}', '{{ product.sku|e }}', '{{ product.barcode|e }}', {{ product.active|lower }}, {{ product.stock_quantity or 0 }}, {{ product.min_stock_level or 0 }}, {{ product.max_stock_level or 0 }})"
                                                     <i class="bi bi-pencil"></i>
                                                 </button>
                                                 <button type="button" class="btn btn-outline-danger"
